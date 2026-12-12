@@ -34,6 +34,7 @@ import SchedulerWorkflows from './pages/scheduler/Workflows'
 import SchedulerOfficeVisits from './pages/scheduler/OfficeVisits'
 import SchedulerEventEditor from './pages/scheduler/EventEditor'
 import MyTasks from './pages/MyTasks'
+import RepApp, { Placeholder } from './rep/RepApp'
 
 const Spinner = () => (
   <div className="min-h-screen flex items-center justify-center">
@@ -44,10 +45,14 @@ const Spinner = () => (
   </div>
 )
 
+// Sales reps only ever see the sales rep app (src/rep); everyone else the full CRM.
+export const homePathFor = (user) => (user?.role === 'sales_rep' ? '/rep' : '/dashboard')
+
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
+  if (user.role === 'sales_rep') return <Navigate to="/rep" replace />
   return <Layout><PageTransition>{children}</PageTransition></Layout>
 }
 
@@ -55,12 +60,47 @@ function AdminRoute({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
-  if (user.role !== 'admin') return <Navigate to="/dashboard" replace />
+  if (user.role !== 'admin') return <Navigate to={homePathFor(user)} replace />
   return <Layout><PageTransition>{children}</PageTransition></Layout>
+}
+
+function RepRoute({ children }) {
+  const { user, loading } = useAuth()
+  if (loading) return <Spinner />
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role !== 'sales_rep') return <Navigate to="/dashboard" replace />
+  return children
+}
+
+function HomeRedirect() {
+  const { user, loading } = useAuth()
+  if (loading) return <Spinner />
+  return <Navigate to={homePathFor(user)} replace />
+}
+
+// The rep app keeps its own shell mounted while its tabs change, so it sits
+// outside the page-transition routes below.
+function RepRoutes() {
+  return (
+    <Routes>
+      <Route path="/rep" element={<RepRoute><RepApp /></RepRoute>}>
+        <Route index element={<Placeholder title="Home" />} />
+        <Route path="leads" element={<Placeholder title="Leads" />} />
+        <Route path="leads/new" element={<Placeholder title="Add a lead" />} />
+        <Route path="leads/:id" element={<Placeholder title="Lead" />} />
+        <Route path="doctors" element={<Placeholder title="Doctors" />} />
+        <Route path="doctors/:id" element={<Placeholder title="Doctor" />} />
+        <Route path="sales" element={<Placeholder title="Sales" />} />
+        <Route path="more" element={<Placeholder title="More" />} />
+        <Route path="*" element={<Navigate to="/rep" replace />} />
+      </Route>
+    </Routes>
+  )
 }
 
 function AnimatedRoutes() {
   const location = useLocation()
+  if (location.pathname === '/rep' || location.pathname.startsWith('/rep/')) return <RepRoutes />
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
@@ -95,7 +135,7 @@ function AnimatedRoutes() {
         <Route path="/scheduler/event-types/new"        element={<ProtectedRoute><SchedulerEventEditor /></ProtectedRoute>} />
         <Route path="/scheduler/event-types/edit/:id"   element={<ProtectedRoute><SchedulerEventEditor /></ProtectedRoute>} />
 
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<HomeRedirect />} />
       </Routes>
     </AnimatePresence>
   )

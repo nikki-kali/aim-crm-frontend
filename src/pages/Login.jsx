@@ -22,12 +22,12 @@ export default function Login() {
     e.preventDefault()
     setError('')
     setLoading(true)
-    const { error } = await signIn(email, password)
+    const { error, user } = await signIn(email, password)
     setLoading(false)
     if (error) {
       setError(error.message)
     } else {
-      navigate('/dashboard')
+      navigate(user?.role === 'sales_rep' ? '/rep' : '/dashboard')
     }
   }
 

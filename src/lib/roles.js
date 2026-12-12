@@ -1,6 +1,6 @@
-// Sales Rep and Staff get identical page/data access (scoped to their own
-// records); the only difference is Sales Rep gets notified about their own
-// leads (cold leads, lost-lead recovery, win streaks) and Staff doesn't.
+// Sales Reps use only the sales rep app (/rep, src/rep), scoped to their own
+// leads and doctors. Staff use the full CRM scoped to their own records.
+// Admins see everything.
 export const ROLES = ['admin', 'sales_rep', 'staff']
 
 export const ROLE_LABELS = {
@@ -11,7 +11,7 @@ export const ROLE_LABELS = {
 
 export const ROLE_DESCRIPTIONS = {
   admin: 'Full access, plus Reports, Automations, and Users',
-  sales_rep: 'Own leads, clients, cases & pipeline — notified about their leads',
+  sales_rep: 'Sales rep app only: own leads, doctors, cases and sales',
   staff: 'Own leads, clients, cases & pipeline — no lead notifications',
 }
 

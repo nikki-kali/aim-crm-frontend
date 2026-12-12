@@ -44,7 +44,7 @@ export function AuthProvider({ children }) {
         const { user: full } = await api.get('/api/auth/me')
         setUser(full)
       } catch {}
-      return { error: null }
+      return { error: null, user: userData }
     } catch (err) {
       return { error: { message: err.message || 'Invalid email or password' } }
     }
