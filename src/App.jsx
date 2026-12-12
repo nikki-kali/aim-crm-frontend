@@ -39,6 +39,9 @@ import RepHome from './rep/pages/Home'
 import RepLeads from './rep/pages/Leads'
 import RepLeadDetail from './rep/pages/LeadDetail'
 import RepAddLead from './rep/pages/AddLead'
+import RepDoctors from './rep/pages/Doctors'
+import RepDoctorDetail from './rep/pages/DoctorDetail'
+import RepSales from './rep/pages/Sales'
 
 const Spinner = () => (
   <div className="min-h-screen flex items-center justify-center">
@@ -92,9 +95,9 @@ function RepRoutes() {
         <Route path="leads" element={<RepLeads />} />
         <Route path="leads/new" element={<RepAddLead />} />
         <Route path="leads/:id" element={<RepLeadDetail />} />
-        <Route path="doctors" element={<Placeholder title="Doctors" />} />
-        <Route path="doctors/:id" element={<Placeholder title="Doctor" />} />
-        <Route path="sales" element={<Placeholder title="Sales" />} />
+        <Route path="doctors" element={<RepDoctors />} />
+        <Route path="doctors/:id" element={<RepDoctorDetail />} />
+        <Route path="sales" element={<RepSales />} />
         <Route path="more" element={<Placeholder title="More" />} />
         <Route path="*" element={<Navigate to="/rep" replace />} />
       </Route>
