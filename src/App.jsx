@@ -35,6 +35,10 @@ import SchedulerOfficeVisits from './pages/scheduler/OfficeVisits'
 import SchedulerEventEditor from './pages/scheduler/EventEditor'
 import MyTasks from './pages/MyTasks'
 import RepApp, { Placeholder } from './rep/RepApp'
+import RepHome from './rep/pages/Home'
+import RepLeads from './rep/pages/Leads'
+import RepLeadDetail from './rep/pages/LeadDetail'
+import RepAddLead from './rep/pages/AddLead'
 
 const Spinner = () => (
   <div className="min-h-screen flex items-center justify-center">
@@ -84,10 +88,10 @@ function RepRoutes() {
   return (
     <Routes>
       <Route path="/rep" element={<RepRoute><RepApp /></RepRoute>}>
-        <Route index element={<Placeholder title="Home" />} />
-        <Route path="leads" element={<Placeholder title="Leads" />} />
-        <Route path="leads/new" element={<Placeholder title="Add a lead" />} />
-        <Route path="leads/:id" element={<Placeholder title="Lead" />} />
+        <Route index element={<RepHome />} />
+        <Route path="leads" element={<RepLeads />} />
+        <Route path="leads/new" element={<RepAddLead />} />
+        <Route path="leads/:id" element={<RepLeadDetail />} />
         <Route path="doctors" element={<Placeholder title="Doctors" />} />
         <Route path="doctors/:id" element={<Placeholder title="Doctor" />} />
         <Route path="sales" element={<Placeholder title="Sales" />} />

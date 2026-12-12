@@ -37,6 +37,7 @@ export function saveBlob(blob, name) {
 const repApi = {
   home: () => api.get('/api/rep/home'),
   leads: (params) => api.get(`/api/rep/leads${qs(params)}`),
+  lead: (id) => api.get(`/api/rep/leads/${id}`),
   createLead: (body) => api.post('/api/rep/leads', body),
   setLeadStatus: (id, status) => api.put(`/api/rep/leads/${id}/status`, { status }),
   leadActivities: (id) => api.get(`/api/leads/${id}/activities`),
