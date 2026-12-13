@@ -88,7 +88,89 @@ function TrainingProgressSection() {
 
 const EMPTY_FORM = { name: '', email: '', password: '', role: 'sales_rep' }
 
-function UserModal({ userData, onClose, onSave }) {
+const SERIES_BRANDS = ['Aim Dental', 'Kings Highway']
+
+// Sales rep app: the rep's account-number series per brand (A3 -> A3101,
+// A3102, ...) and whether they can sign in at all.
+function RepAppSettings({ userData, isSelf, onChanged }) {
+  const [series, setSeries] = useState(SERIES_BRANDS.map(brand => ({ brand, prefix: '', first_number: 101 })))
+  const [active, setActive] = useState(userData.active !== false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+
+  useEffect(() => {
+    api.get(`/api/users/${userData.id}/account-series`).then(rows => {
+      setSeries(SERIES_BRANDS.map(brand => {
+        const r = (rows || []).find(x => x.brand === brand)
+        return { brand, prefix: r ? r.prefix : '', first_number: r ? r.first_number : 101 }
+      }))
+    }).catch(e => setErr(e.message))
+  }, [userData.id])
+
+  const setRow = (brand, k, v) => setSeries(list => list.map(r => r.brand === brand ? { ...r, [k]: v } : r))
+
+  const saveSeries = async () => {
+    setBusy(true); setErr(''); setMsg('')
+    try {
+      const body = series.filter(r => r.prefix.trim()).map(r => ({ brand: r.brand, prefix: r.prefix.trim().toUpperCase(), first_number: Number(r.first_number) }))
+      await api.put(`/api/users/${userData.id}/account-series`, body)
+      setMsg('Series saved')
+    } catch (e) { setErr(e.message) }
+    setBusy(false)
+  }
+
+  const toggleActive = async () => {
+    const next = !active
+    if (!next && !confirm(`Switch off ${userData.name || userData.email}? They won't be able to sign in. Their leads and history stay.`)) return
+    setBusy(true); setErr(''); setMsg('')
+    try {
+      await api.put(`/api/users/${userData.id}/active`, { active: next })
+      setActive(next)
+      onChanged()
+    } catch (e) { setErr(e.message) }
+    setBusy(false)
+  }
+
+  return (
+    <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
+      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Sales rep app</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-slate-700 dark:text-slate-300">Active</p>
+          <p className="text-xs text-slate-400">{active ? 'Can sign in' : 'Switched off: cannot sign in'}</p>
+        </div>
+        <button
+          type="button"
+          onClick={toggleActive}
+          disabled={busy || isSelf}
+          className={`w-12 h-7 rounded-full p-0.5 transition-colors disabled:opacity-40 ${active ? 'bg-[#06babe]' : 'bg-slate-300'}`}
+          aria-label="Active"
+        >
+          <span className={`block w-6 h-6 rounded-full bg-white shadow transition-transform ${active ? 'translate-x-5' : ''}`} />
+        </button>
+      </div>
+      <div>
+        <p className="label">Account number series</p>
+        <p className="text-xs text-slate-400 mb-2">Prefix is A or KH plus the rep's digit (e.g. A3 gives A3101, A3102, ...). Leave blank if none.</p>
+        <div className="space-y-2">
+          {series.map(r => (
+            <div key={r.brand} className="grid grid-cols-[1fr_80px_90px] gap-2 items-center">
+              <span className="text-sm text-slate-600 dark:text-slate-300">{r.brand}</span>
+              <input className="input" value={r.prefix} onChange={e => setRow(r.brand, 'prefix', e.target.value)} placeholder={r.brand === 'Aim Dental' ? 'A3' : 'KH3'} />
+              <input className="input" type="number" min={101} max={999} value={r.first_number} onChange={e => setRow(r.brand, 'first_number', e.target.value)} title="First number" />
+            </div>
+          ))}
+        </div>
+        <button type="button" onClick={saveSeries} disabled={busy} className="btn-secondary mt-2 disabled:opacity-50">Save series</button>
+      </div>
+      {msg && <p className="text-sm text-emerald-700 bg-emerald-50 px-3 py-2 rounded-lg">{msg}</p>}
+      {err && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-950/30 px-3 py-2 rounded-lg">{err}</p>}
+    </div>
+  )
+}
+
+function UserModal({ userData, onClose, onSave, isSelf, onChanged }) {
   const [form, setForm] = useState(
     userData ? { name: userData.name || '', email: userData.email, password: '', role: userData.role } : EMPTY_FORM
   )
@@ -172,6 +254,7 @@ function UserModal({ userData, onClose, onSave }) {
           </div>
         </div>
         {error && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-950/30 px-3 py-2 rounded-lg">{error}</p>}
+        {isEdit && userData.role === 'sales_rep' && <RepAppSettings userData={userData} isSelf={isSelf} onChanged={onChanged} />}
       </div>
     </AnimatedModal>
   )
@@ -179,7 +262,7 @@ function UserModal({ userData, onClose, onSave }) {
 
 function UserCard({ u, isSelf, formatDate, onEdit, onDelete }) {
   return (
-    <div className={`card p-4 flex items-center gap-3 ${isSelf ? 'ring-1 ring-[#06babe]/30' : ''}`}>
+    <div className={`card p-4 flex items-center gap-3 ${isSelf ? 'ring-1 ring-[#06babe]/30' : ''} ${u.active === false ? 'opacity-50' : ''}`}>
       {u.avatar ? (
         <img src={u.avatar} alt={u.name} className="w-10 h-10 rounded-full object-cover ring-2 ring-[#06babe]/20 flex-shrink-0" />
       ) : (
@@ -198,6 +281,7 @@ function UserCard({ u, isSelf, formatDate, onEdit, onDelete }) {
             {(() => { const Icon = ROLE_ICONS[u.role] || User; return <Icon size={9} /> })()}
             {roleLabel(u.role)}
           </span>
+          {u.active === false && <span className="text-[10px] font-medium text-slate-500">Switched off</span>}
           <span className="text-[10px] text-slate-400">{formatDate(u.created_at)}</span>
         </div>
       </div>
@@ -278,7 +362,7 @@ export default function UsersPage() {
                   {users.map(u => {
                     const isSelf = u.id === currentUser?.id
                     return (
-                      <tr key={u.id} className={`hover:bg-gray-50/60 transition-colors ${isSelf ? 'bg-[#06babe]/5' : ''}`}>
+                      <tr key={u.id} className={`hover:bg-gray-50/60 transition-colors ${isSelf ? 'bg-[#06babe]/5' : ''} ${u.active === false ? 'opacity-50' : ''}`}>
                         <td className="px-5 py-3">
                           <div className="flex items-center gap-2.5">
                             {u.avatar ? (
@@ -300,6 +384,7 @@ export default function UsersPage() {
                             {(() => { const Icon = ROLE_ICONS[u.role] || User; return <Icon size={10} /> })()}
                             {roleLabel(u.role)}
                           </span>
+                          {u.active === false && <span className="ml-2 text-xs font-medium text-slate-500">Switched off</span>}
                         </td>
                         <td className="px-5 py-3 text-gray-400 text-xs">{formatDate(u.created_at)}</td>
                         <td className="px-5 py-3">
@@ -343,7 +428,8 @@ export default function UsersPage() {
 
       <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl">
         <p className="text-xs text-amber-700 dark:text-amber-400 leading-relaxed">
-          <span className="font-semibold">Sales Rep</span> and <span className="font-semibold">Staff</span> both access Leads, Clients, Cases, and Pipeline, scoped to their own records — only Sales Reps get notified (cold leads, win streaks, etc.) about the leads they're handling.{' '}
+          <span className="font-semibold">Sales Reps</span> use the sales rep app only (their own leads, doctors, cases and sales); set each rep's account number series by editing them.{' '}
+          <span className="font-semibold">Staff</span> access Leads, Clients, Cases, and Pipeline, scoped to their own records.{' '}
           <span className="font-semibold">Admins</span> see everything, plus Reports, Automations, and this Users page.
         </p>
       </div>
@@ -353,8 +439,10 @@ export default function UsersPage() {
       {modal && (
         <UserModal
           userData={modal === 'new' ? null : modal}
+          isSelf={modal !== 'new' && modal?.id === currentUser?.id}
           onClose={() => setModal(null)}
           onSave={() => { setModal(null); fetchUsers() }}
+          onChanged={fetchUsers}
         />
       )}
     </div>
