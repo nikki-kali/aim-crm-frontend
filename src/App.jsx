@@ -34,7 +34,7 @@ import SchedulerWorkflows from './pages/scheduler/Workflows'
 import SchedulerOfficeVisits from './pages/scheduler/OfficeVisits'
 import SchedulerEventEditor from './pages/scheduler/EventEditor'
 import MyTasks from './pages/MyTasks'
-import RepApp, { Placeholder } from './rep/RepApp'
+import RepApp from './rep/RepApp'
 import RepHome from './rep/pages/Home'
 import RepLeads from './rep/pages/Leads'
 import RepLeadDetail from './rep/pages/LeadDetail'
@@ -42,6 +42,7 @@ import RepAddLead from './rep/pages/AddLead'
 import RepDoctors from './rep/pages/Doctors'
 import RepDoctorDetail from './rep/pages/DoctorDetail'
 import RepSales from './rep/pages/Sales'
+import RepMore from './rep/pages/More'
 
 const Spinner = () => (
   <div className="min-h-screen flex items-center justify-center">
@@ -98,7 +99,7 @@ function RepRoutes() {
         <Route path="doctors" element={<RepDoctors />} />
         <Route path="doctors/:id" element={<RepDoctorDetail />} />
         <Route path="sales" element={<RepSales />} />
-        <Route path="more" element={<Placeholder title="More" />} />
+        <Route path="more" element={<RepMore />} />
         <Route path="*" element={<Navigate to="/rep" replace />} />
       </Route>
     </Routes>

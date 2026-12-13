@@ -52,7 +52,3 @@ export default function RepApp() {
     </div>
   )
 }
-
-export function Placeholder({ title }) {
-  return <h1 className="text-lg font-bold text-slate-800">{title}</h1>
-}
