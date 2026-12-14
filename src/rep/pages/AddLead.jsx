@@ -39,7 +39,7 @@ export default function AddLead() {
             <p className="text-xs text-slate-500">The office has been emailed to set up the account in Evident.</p>
           </>
         ) : (
-          <p className="text-sm text-slate-600">The account number will be added once your number series is set up.</p>
+          <p className="text-sm text-slate-600">The office has been emailed. The account number will be added once your number series is set up.</p>
         )}
         <div className="flex gap-2 pt-2">
           <button onClick={() => { setForm(EMPTY); setSaved(null) }} className="flex-1 rounded-xl border border-[#207290] text-[#207290] font-semibold py-2.5">Add another</button>
