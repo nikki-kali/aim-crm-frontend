@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import api from '../lib/api'
+import { passkeySignIn } from '../lib/passkeys'
 
 const AuthContext = createContext({})
 
@@ -69,6 +70,22 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Face ID / fingerprint sign-in (lib/passkeys.js).
+  const signInWithPasskey = async () => {
+    try {
+      const { token, user: userData } = await passkeySignIn()
+      api.setToken(token)
+      setUser(userData)
+      try {
+        const { user: full } = await api.get('/api/auth/me')
+        setUser(full)
+      } catch {}
+      return { error: null, user: userData }
+    } catch (err) {
+      return { error: err }
+    }
+  }
+
   const signOut = () => {
     api.clearToken()
     // Drop any half-typed rep lead so the next person on this phone can't see it.
@@ -87,7 +104,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signInWithPasskey, signOut, refreshUser }}>
       {children}
     </AuthContext.Provider>
   )

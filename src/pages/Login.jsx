@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
+import { ScanFace } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { SIGNIN_NOTICE_KEY } from '../lib/api'
+import {
+  passkeySupported, passkeyReadyHere, offerSkipped, skipOffer, turnOnPasskey, cancelledByUser,
+} from '../lib/passkeys'
 import { useNavigate } from 'react-router-dom'
 
 const ORBS = [
@@ -14,7 +18,7 @@ const ORBS = [
 const LAST_EMAIL_KEY = 'crm_last_email'
 
 export default function Login() {
-  const { signIn } = useAuth()
+  const { signIn, signInWithPasskey } = useAuth()
   const navigate = useNavigate()
   // The last email used with "Keep me signed in" is filled in for next time,
   // so signing in again only needs the password (or the phone's saved one).
@@ -31,6 +35,50 @@ export default function Login() {
     } catch { return '' }
   })
   const [loading, setLoading] = useState(false)
+  // Face ID / fingerprint: the button shows once it's been turned on here.
+  const [bioSupported, setBioSupported] = useState(false)
+  const [bioReady] = useState(passkeyReadyHere)
+  const [bioBusy, setBioBusy] = useState(false)
+  // After a password sign-in on a phone that can do it, offer to turn it on.
+  const [offerFor, setOfferFor] = useState(null)
+  const [offerError, setOfferError] = useState('')
+
+  useEffect(() => { passkeySupported().then(setBioSupported) }, [])
+
+  const home = (u) => navigate(u?.role === 'sales_rep' ? '/rep' : '/dashboard')
+
+  const handleBiometric = async () => {
+    setError('')
+    setBioBusy(true)
+    const { error, user } = await signInWithPasskey()
+    setBioBusy(false)
+    if (error) {
+      if (!cancelledByUser(error)) {
+        setError(error.message === 'This account is switched off'
+          ? 'This account is switched off. Please contact the office.'
+          : (error.message || 'Quick sign-in failed. Please use your password.'))
+      }
+      return
+    }
+    home(user)
+  }
+
+  const handleTurnOn = async () => {
+    setOfferError('')
+    setBioBusy(true)
+    try {
+      await turnOnPasskey()
+      home(offerFor)
+    } catch (err) {
+      setBioBusy(false)
+      if (!cancelledByUser(err)) setOfferError(err?.message || 'Could not turn on quick sign-in.')
+    }
+  }
+
+  const handleNotNow = () => {
+    skipOffer(offerFor.id)
+    home(offerFor)
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -45,7 +93,11 @@ export default function Login() {
         if (remember) localStorage.setItem(LAST_EMAIL_KEY, email.trim())
         else localStorage.removeItem(LAST_EMAIL_KEY)
       } catch {}
-      navigate(user?.role === 'sales_rep' ? '/rep' : '/dashboard')
+      if (bioSupported && !passkeyReadyHere() && user?.id && !offerSkipped(user.id)) {
+        setOfferFor(user)
+        return
+      }
+      home(user)
     }
   }
 
@@ -103,6 +155,57 @@ export default function Login() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94], delay: 0.1 }}
         >
+          {offerFor ? (
+            <div className="text-center space-y-4">
+              <div className="mx-auto w-14 h-14 rounded-full bg-[#06babe]/10 flex items-center justify-center">
+                <ScanFace className="w-7 h-7 text-[#207290]" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-gray-800">Sign in faster next time?</h2>
+                <p className="text-sm text-gray-500 mt-1">
+                  Use Face ID or your fingerprint instead of typing your password on this device.
+                </p>
+              </div>
+              {offerError && (
+                <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{offerError}</p>
+              )}
+              <button
+                type="button"
+                onClick={handleTurnOn}
+                disabled={bioBusy}
+                className="w-full btn-primary py-2.5 disabled:opacity-50"
+              >
+                {bioBusy ? 'Setting up...' : 'Turn on'}
+              </button>
+              <button
+                type="button"
+                onClick={handleNotNow}
+                disabled={bioBusy}
+                className="w-full text-sm text-gray-500 hover:text-gray-700 py-1"
+              >
+                Not now
+              </button>
+            </div>
+          ) : (
+          <>
+          {bioSupported && bioReady && (
+            <div className="mb-4">
+              <button
+                type="button"
+                onClick={handleBiometric}
+                disabled={bioBusy || loading}
+                className="w-full btn-primary py-3 flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <ScanFace className="w-5 h-5" />
+                {bioBusy ? 'Checking...' : 'Sign in with Face ID or fingerprint'}
+              </button>
+              <div className="flex items-center gap-3 mt-4 text-xs text-gray-400">
+                <div className="flex-1 h-px bg-gray-200" />
+                or use your password
+                <div className="flex-1 h-px bg-gray-200" />
+              </div>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="label">Email</label>
@@ -156,6 +259,8 @@ export default function Login() {
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
+          </>
+          )}
         </motion.div>
 
         <motion.p

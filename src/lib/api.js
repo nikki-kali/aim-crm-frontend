@@ -68,6 +68,8 @@ async function upload(path, formData) {
 const api = {
   get:    (path)         => request('GET',    path),
   post:   (path, body)   => request('POST',   path, body),
+  // No sign-in token sent (e.g. Face ID sign-in before anyone is signed in).
+  postPublic: (path, body) => request('POST', path, body, true),
   put:    (path, body)   => request('PUT',    path, body),
   delete: (path)         => request('DELETE', path),
   upload: (path, fd)     => upload(path, fd),
