@@ -2,30 +2,43 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import repApi from '../repApi'
+import { useAuth } from '../../hooks/useAuth'
 import { Card, Field, inputClass, PrimaryButton, ErrorBox } from '../ui'
 
 const EMPTY = { doctor_name: '', clinic_name: '', phone: '', email: '', address: '', brand: 'Aim Dental', notes: '' }
 
 // What the rep has typed is kept on the phone until the lead is saved, so a
-// sign-in that runs out mid-form doesn't lose it.
-const DRAFT_KEY = 'rep_add_lead_draft'
-function loadDraft() {
-  try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') } } catch { return EMPTY }
+// sign-in that runs out mid-form doesn't lose it. The draft belongs to the rep
+// who typed it (another account on the same phone never sees it), is dropped
+// after a day, and is cleared on sign-out.
+export const DRAFT_PREFIX = 'rep_add_lead_draft:'
+const DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000
+function loadDraft(key) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null')
+    if (!saved || Date.now() - (saved.savedAt || 0) > DRAFT_MAX_AGE_MS) {
+      localStorage.removeItem(key)
+      return EMPTY
+    }
+    return { ...EMPTY, ...saved.form }
+  } catch { return EMPTY }
 }
-function saveDraft(form) {
-  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(form)) } catch {}
+function saveDraft(key, form) {
+  try { localStorage.setItem(key, JSON.stringify({ form, savedAt: Date.now() })) } catch {}
 }
-function clearDraft() {
-  try { localStorage.removeItem(DRAFT_KEY) } catch {}
+function clearDraft(key) {
+  try { localStorage.removeItem(key) } catch {}
 }
 
 export default function AddLead() {
   const navigate = useNavigate()
-  const [form, setForm] = useState(loadDraft)
+  const { user } = useAuth()
+  const draftKey = DRAFT_PREFIX + (user?.id || 'unknown')
+  const [form, setForm] = useState(() => loadDraft(draftKey))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [saved, setSaved] = useState(null)
-  const set = (k) => (e) => setForm((f) => { const next = { ...f, [k]: e.target.value }; saveDraft(next); return next })
+  const set = (k) => (e) => setForm((f) => { const next = { ...f, [k]: e.target.value }; saveDraft(draftKey, next); return next })
 
   async function submit(e) {
     e.preventDefault()
@@ -33,7 +46,7 @@ export default function AddLead() {
     setSaving(true)
     try {
       const lead = await repApi.createLead(form)
-      clearDraft()
+      clearDraft(draftKey)
       setSaved(lead)
     } catch (err) {
       setError(err)
@@ -57,7 +70,7 @@ export default function AddLead() {
           <p className="text-sm text-slate-600">The office has been emailed. The account number will be added once your number series is set up.</p>
         )}
         <div className="flex gap-2 pt-2">
-          <button onClick={() => { clearDraft(); setForm(EMPTY); setSaved(null) }} className="flex-1 rounded-xl border border-[#207290] text-[#207290] font-semibold py-2.5">Add another</button>
+          <button onClick={() => { clearDraft(draftKey); setForm(EMPTY); setSaved(null) }} className="flex-1 rounded-xl border border-[#207290] text-[#207290] font-semibold py-2.5">Add another</button>
           <Link to={`/rep/leads/${saved.id}`} className="flex-1 rounded-xl bg-[#06babe] text-white font-semibold py-2.5">Open lead</Link>
         </div>
       </Card>

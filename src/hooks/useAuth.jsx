@@ -71,6 +71,10 @@ export function AuthProvider({ children }) {
 
   const signOut = () => {
     api.clearToken()
+    // Drop any half-typed rep lead so the next person on this phone can't see it.
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith('rep_add_lead_draft')).forEach((k) => localStorage.removeItem(k))
+    } catch {}
     setUser(null)
   }
 
