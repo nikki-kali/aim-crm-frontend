@@ -11,10 +11,17 @@ const ORBS = [
   { size: 250, top: '15%',  left: '70%',  x: [0, -20, 0], y: [0, 30, 0], dur: 9,  color: '#0891b2', opacity: 0.12 },
 ]
 
+const LAST_EMAIL_KEY = 'crm_last_email'
+
 export default function Login() {
   const { signIn } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  // The last email used with "Keep me signed in" is filled in for next time,
+  // so signing in again only needs the password (or the phone's saved one).
+  const [email, setEmail] = useState(() => {
+    try { return localStorage.getItem(LAST_EMAIL_KEY) || '' } catch { return '' }
+  })
+  const [remember, setRemember] = useState(true)
   const [password, setPassword] = useState('')
   const [error, setError] = useState(() => {
     try {
@@ -29,11 +36,15 @@ export default function Login() {
     e.preventDefault()
     setError('')
     setLoading(true)
-    const { error, user } = await signIn(email, password)
+    const { error, user } = await signIn(email, password, remember)
     setLoading(false)
     if (error) {
       setError(error.message)
     } else {
+      try {
+        if (remember) localStorage.setItem(LAST_EMAIL_KEY, email.trim())
+        else localStorage.removeItem(LAST_EMAIL_KEY)
+      } catch {}
       navigate(user?.role === 'sales_rep' ? '/rep' : '/dashboard')
     }
   }
@@ -97,6 +108,8 @@ export default function Login() {
               <label className="label">Email</label>
               <input
                 type="email"
+                name="email"
+                autoComplete="username"
                 className="input"
                 placeholder="you@aimdentallab.com"
                 value={email}
@@ -108,6 +121,8 @@ export default function Login() {
               <label className="label">Password</label>
               <input
                 type="password"
+                name="password"
+                autoComplete="current-password"
                 className="input"
                 placeholder="••••••••"
                 value={password}
@@ -115,6 +130,15 @@ export default function Login() {
                 required
               />
             </div>
+            <label className="flex items-center gap-2 text-sm text-gray-600 select-none cursor-pointer">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={e => setRemember(e.target.checked)}
+                className="h-4 w-4 rounded border-gray-300 accent-[#06babe]"
+              />
+              Keep me signed in on this device for 30 days
+            </label>
             {error && (
               <motion.p
                 initial={{ opacity: 0, y: -6 }}

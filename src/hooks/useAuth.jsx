@@ -54,9 +54,9 @@ export function AuthProvider({ children }) {
     }
   }, [user])
 
-  const signIn = async (email, password) => {
+  const signIn = async (email, password, remember = false) => {
     try {
-      const { token, user: userData } = await api.post('/api/auth/login', { email, password })
+      const { token, user: userData } = await api.post('/api/auth/login', { email, password, remember })
       api.setToken(token)
       setUser(userData)
       try {
@@ -74,6 +74,7 @@ export function AuthProvider({ children }) {
     // Drop any half-typed rep lead so the next person on this phone can't see it.
     try {
       Object.keys(localStorage).filter((k) => k.startsWith('rep_add_lead_draft')).forEach((k) => localStorage.removeItem(k))
+      localStorage.removeItem('crm_last_email')
     } catch {}
     setUser(null)
   }
