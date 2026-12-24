@@ -6,20 +6,35 @@ import { Card, Field, inputClass, PrimaryButton, ErrorBox } from '../ui'
 
 const EMPTY = { doctor_name: '', clinic_name: '', phone: '', email: '', address: '', brand: 'Aim Dental', notes: '' }
 
+// What the rep has typed is kept on the phone until the lead is saved, so a
+// sign-in that runs out mid-form doesn't lose it.
+const DRAFT_KEY = 'rep_add_lead_draft'
+function loadDraft() {
+  try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') } } catch { return EMPTY }
+}
+function saveDraft(form) {
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(form)) } catch {}
+}
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY) } catch {}
+}
+
 export default function AddLead() {
   const navigate = useNavigate()
-  const [form, setForm] = useState(EMPTY)
+  const [form, setForm] = useState(loadDraft)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [saved, setSaved] = useState(null)
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  const set = (k) => (e) => setForm((f) => { const next = { ...f, [k]: e.target.value }; saveDraft(next); return next })
 
   async function submit(e) {
     e.preventDefault()
     setError(null)
     setSaving(true)
     try {
-      setSaved(await repApi.createLead(form))
+      const lead = await repApi.createLead(form)
+      clearDraft()
+      setSaved(lead)
     } catch (err) {
       setError(err)
     } finally {
@@ -42,7 +57,7 @@ export default function AddLead() {
           <p className="text-sm text-slate-600">The office has been emailed. The account number will be added once your number series is set up.</p>
         )}
         <div className="flex gap-2 pt-2">
-          <button onClick={() => { setForm(EMPTY); setSaved(null) }} className="flex-1 rounded-xl border border-[#207290] text-[#207290] font-semibold py-2.5">Add another</button>
+          <button onClick={() => { clearDraft(); setForm(EMPTY); setSaved(null) }} className="flex-1 rounded-xl border border-[#207290] text-[#207290] font-semibold py-2.5">Add another</button>
           <Link to={`/rep/leads/${saved.id}`} className="flex-1 rounded-xl bg-[#06babe] text-white font-semibold py-2.5">Open lead</Link>
         </div>
       </Card>

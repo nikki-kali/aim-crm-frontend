@@ -35,6 +35,25 @@ export function AuthProvider({ children }) {
     init()
   }, [])
 
+  // The app often stays open on a phone for days. When it comes back to the
+  // front after the sign-in has run out, go straight to the sign-in page
+  // rather than letting the next save fail.
+  useEffect(() => {
+    if (!user) return
+    const check = () => {
+      if (document.visibilityState === 'visible' && api.tokenExpired()) api.sendToLogin()
+    }
+    check()
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    const timer = setInterval(check, 60 * 1000)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
+      clearInterval(timer)
+    }
+  }, [user])
+
   const signIn = async (email, password) => {
     try {
       const { token, user: userData } = await api.post('/api/auth/login', { email, password })

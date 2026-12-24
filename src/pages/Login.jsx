@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
+import { SIGNIN_NOTICE_KEY } from '../lib/api'
 import { useNavigate } from 'react-router-dom'
 
 const ORBS = [
@@ -15,7 +16,13 @@ export default function Login() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => {
+    try {
+      const note = sessionStorage.getItem(SIGNIN_NOTICE_KEY)
+      if (note) sessionStorage.removeItem(SIGNIN_NOTICE_KEY)
+      return note || ''
+    } catch { return '' }
+  })
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (e) => {
