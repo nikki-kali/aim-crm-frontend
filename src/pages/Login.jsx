@@ -42,6 +42,14 @@ export default function Login() {
   // After a password sign-in on a phone that can do it, offer to turn it on.
   const [offerFor, setOfferFor] = useState(null)
   const [offerError, setOfferError] = useState('')
+  // The password just typed covers one try, for a minute. After that it is
+  // asked for again, in case someone else is holding the phone by then.
+  const [offerAsks, setOfferAsks] = useState(false)
+  useEffect(() => {
+    if (!offerFor) return
+    const timer = setTimeout(() => { setPassword(''); setOfferAsks(true) }, 60 * 1000)
+    return () => clearTimeout(timer)
+  }, [offerFor])
 
 
   const home = (u) => navigate(u?.role === 'sales_rep' ? '/rep' : '/dashboard')
@@ -80,11 +88,15 @@ export default function Login() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const handleTurnOn = async () => {
+  const handleTurnOn = async (e) => {
+    e.preventDefault()
     setOfferError('')
     setBioBusy(true)
+    const typed = password
+    setPassword('')
+    setOfferAsks(true)
     try {
-      await turnOnPasskey(offerFor.id)
+      await turnOnPasskey(offerFor.id, typed)
       home(offerFor)
     } catch (err) {
       setBioBusy(false)
@@ -173,7 +185,7 @@ export default function Login() {
           transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94], delay: 0.1 }}
         >
           {offerFor ? (
-            <div className="text-center space-y-4">
+            <form onSubmit={handleTurnOn} className="text-center space-y-4">
               <div className="mx-auto w-14 h-14 rounded-full bg-[#06babe]/10 flex items-center justify-center">
                 <ScanFace className="w-7 h-7 text-[#207290]" />
               </div>
@@ -186,9 +198,18 @@ export default function Login() {
               {offerError && (
                 <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{offerError}</p>
               )}
+              {offerAsks && !bioBusy && (
+                <div className="text-left">
+                  <input type="text" name="email" autoComplete="username" value={offerFor.email || ''} readOnly hidden />
+                  <label htmlFor="offer-password" className="label">Enter your CRM password to confirm it is you</label>
+                  <input
+                    id="offer-password" type="password" name="password" autoComplete="current-password"
+                    className="input" value={password} onChange={e => setPassword(e.target.value)} required
+                  />
+                </div>
+              )}
               <button
-                type="button"
-                onClick={handleTurnOn}
+                type="submit"
                 disabled={bioBusy}
                 className="w-full btn-primary py-2.5 disabled:opacity-50"
               >
@@ -202,7 +223,7 @@ export default function Login() {
               >
                 Not now
               </button>
-            </div>
+            </form>
           ) : (
           <>
           {bioSupported && bioReady && (

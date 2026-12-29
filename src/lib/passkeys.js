@@ -74,9 +74,10 @@ function clearSignedOut() {
   try { sessionStorage.removeItem(SIGNED_OUT_KEY) } catch {}
 }
 
-// Needs a signed-in user (right after the password sign-in).
-export async function turnOnPasskey(userId) {
-  const options = await api.post('/api/auth/passkey/register-options')
+// Needs a signed-in user and their password: the backend checks it again, so
+// someone holding an unlocked phone can't add their own face or finger.
+export async function turnOnPasskey(userId, password) {
+  const options = await api.post('/api/auth/passkey/register-options', { password })
   let attestation
   try {
     attestation = await startRegistration({ optionsJSON: options })
