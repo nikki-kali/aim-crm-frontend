@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ScanFace } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { SIGNIN_NOTICE_KEY } from '../lib/api'
 import {
-  passkeySupported, passkeyReadyHere, offerSkipped, skipOffer, turnOnPasskey, cancelledByUser,
+  passkeySupported, passkeyReadyHere, passkeyReadyFor, markAsked, justSignedOut, turnOnPasskey, cancelledByUser,
 } from '../lib/passkeys'
 import { useNavigate } from 'react-router-dom'
 
@@ -37,23 +37,25 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   // Face ID / fingerprint: the button shows once it's been turned on here.
   const [bioSupported, setBioSupported] = useState(false)
-  const [bioReady] = useState(passkeyReadyHere)
+  const [bioReady, setBioReady] = useState(passkeyReadyHere)
   const [bioBusy, setBioBusy] = useState(false)
   // After a password sign-in on a phone that can do it, offer to turn it on.
   const [offerFor, setOfferFor] = useState(null)
   const [offerError, setOfferError] = useState('')
 
-  useEffect(() => { passkeySupported().then(setBioSupported) }, [])
 
   const home = (u) => navigate(u?.role === 'sales_rep' ? '/rep' : '/dashboard')
 
-  const handleBiometric = async () => {
-    setError('')
+  // automatic: the page asked by itself, so keep any note already showing (such
+  // as "your sign-in has expired") and don't report a passing problem.
+  const handleBiometric = async ({ automatic = false } = {}) => {
+    if (!automatic) setError('')
     setBioBusy(true)
     const { error, user } = await signInWithPasskey()
     setBioBusy(false)
     if (error) {
-      if (!cancelledByUser(error)) {
+      setBioReady(passkeyReadyHere())
+      if (!cancelledByUser(error) && (!automatic || error.status === 401)) {
         setError(error.message === 'This account is switched off'
           ? 'This account is switched off. Please contact the office.'
           : (error.message || 'Quick sign-in failed. Please use your password.'))
@@ -63,11 +65,26 @@ export default function Login() {
     home(user)
   }
 
+  // Face ID / fingerprint comes first: ask for it as the page opens. If the
+  // phone won't allow that without a tap, or the person closes it, the button
+  // and the password are still there.
+  const autoAsked = useRef(false)
+  useEffect(() => {
+    passkeySupported().then((ok) => {
+      setBioSupported(ok)
+      if (ok && !autoAsked.current && passkeyReadyHere() && !justSignedOut()) {
+        autoAsked.current = true
+        handleBiometric({ automatic: true })
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const handleTurnOn = async () => {
     setOfferError('')
     setBioBusy(true)
     try {
-      await turnOnPasskey()
+      await turnOnPasskey(offerFor.id)
       home(offerFor)
     } catch (err) {
       setBioBusy(false)
@@ -76,7 +93,7 @@ export default function Login() {
   }
 
   const handleNotNow = () => {
-    skipOffer(offerFor.id)
+    markAsked()
     home(offerFor)
   }
 
@@ -93,7 +110,7 @@ export default function Login() {
         if (remember) localStorage.setItem(LAST_EMAIL_KEY, email.trim())
         else localStorage.removeItem(LAST_EMAIL_KEY)
       } catch {}
-      if (bioSupported && !passkeyReadyHere() && user?.id && !offerSkipped(user.id)) {
+      if (bioSupported && user?.id && !passkeyReadyFor(user.id)) {
         setOfferFor(user)
         return
       }
@@ -192,7 +209,7 @@ export default function Login() {
             <div className="mb-4">
               <button
                 type="button"
-                onClick={handleBiometric}
+                onClick={() => handleBiometric()}
                 disabled={bioBusy || loading}
                 className="w-full btn-primary py-3 flex items-center justify-center gap-2 disabled:opacity-50"
               >

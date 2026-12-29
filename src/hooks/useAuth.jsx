@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import api from '../lib/api'
-import { passkeySignIn } from '../lib/passkeys'
+import { passkeySignIn, noteSignedOut, syncPasskeys } from '../lib/passkeys'
 
 const AuthContext = createContext({})
 
@@ -24,7 +24,8 @@ export function AuthProvider({ children }) {
         if (payload && payload.exp * 1000 > Date.now()) {
           setUser(payload)
           try {
-            const { user: full } = await api.get('/api/auth/me')
+            const { user: full, passkeyIds } = await api.get('/api/auth/me')
+            syncPasskeys(full.id, passkeyIds)
             setUser(full)
           } catch {}
         } else {
@@ -57,7 +58,8 @@ export function AuthProvider({ children }) {
 
   const signIn = async (email, password, remember = false) => {
     try {
-      const { token, user: userData } = await api.post('/api/auth/login', { email, password, remember })
+      const { token, user: userData, passkeyIds } = await api.post('/api/auth/login', { email, password, remember })
+      syncPasskeys(userData.id, passkeyIds)
       api.setToken(token)
       setUser(userData)
       try {
@@ -93,6 +95,7 @@ export function AuthProvider({ children }) {
       Object.keys(localStorage).filter((k) => k.startsWith('rep_add_lead_draft')).forEach((k) => localStorage.removeItem(k))
       localStorage.removeItem('crm_last_email')
     } catch {}
+    noteSignedOut()
     setUser(null)
   }
 

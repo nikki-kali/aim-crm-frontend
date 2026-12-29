@@ -231,7 +231,7 @@ function UserModal({ userData, onClose, onSave, isSelf, onChanged }) {
         </div>
         <div>
           <label className="label">{isEdit ? 'New Password' : 'Password *'} <span className="text-slate-400 font-normal">{isEdit ? '(leave blank to keep current)' : ''}</span></label>
-          <input className="input" type="password" value={form.password} onChange={e => set('password', e.target.value)} placeholder="Min 8 characters" />
+          <input className="input" type="password" value={form.password} onChange={e => set('password', e.target.value)} placeholder="At least 10 characters" />
         </div>
         <div>
           <label className="label">Role</label>

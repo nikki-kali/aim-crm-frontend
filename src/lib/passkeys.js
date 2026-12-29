@@ -8,8 +8,11 @@ import api from './api'
 // page knows to show the Face ID / fingerprint button. Kept on sign-out: the
 // button still needs the phone owner's face or finger to work.
 const READY_KEY = 'crm_passkey_ready'
-const SKIP_PREFIX = 'crm_passkey_skip:'
-const ASK_AGAIN_MS = 30 * 24 * 60 * 60 * 1000
+// Which users turned it on here (a shared device can have more than one).
+const USER_PREFIX = 'crm_passkey_ready:'
+// "Not now" lasts until the app is opened again, so we keep offering it.
+const ASKED_KEY = 'crm_passkey_asked'
+const SIGNED_OUT_KEY = 'crm_signed_out'
 
 export async function passkeySupported() {
   try {
@@ -23,23 +26,56 @@ export async function passkeySupported() {
 export function passkeyReadyHere() {
   try { return localStorage.getItem(READY_KEY) === '1' } catch { return false }
 }
-function setReady(on) {
-  try { on ? localStorage.setItem(READY_KEY, '1') : localStorage.removeItem(READY_KEY) } catch {}
+function setReady(userId, keyId) {
+  try {
+    localStorage.setItem(READY_KEY, '1')
+    if (userId) localStorage.setItem(USER_PREFIX + userId, keyId || '1')
+  } catch {}
+}
+// The backend no longer knows this device's key (for example after an admin
+// set a new password): forget it here, so it's offered again.
+function clearReady() {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k === READY_KEY || k.startsWith(USER_PREFIX))
+      .forEach((k) => localStorage.removeItem(k))
+  } catch {}
+}
+export function passkeyReadyFor(userId) {
+  try { return !!localStorage.getItem(USER_PREFIX + userId) } catch { return false }
+}
+// The backend says which keys the user still has. If this device's key is gone
+// (an admin set a new password), forget it, so quick sign-in is offered again.
+export function syncPasskeys(userId, ids) {
+  if (!userId || !Array.isArray(ids)) return
+  try {
+    const mine = localStorage.getItem(USER_PREFIX + userId)
+    if (!mine || (mine === '1' ? ids.length > 0 : ids.includes(mine))) return
+    localStorage.removeItem(USER_PREFIX + userId)
+    if (!Object.keys(localStorage).some((k) => k.startsWith(USER_PREFIX))) localStorage.removeItem(READY_KEY)
+  } catch {}
 }
 
-// "Not now" on the offer: don't ask this user again on this device for 30 days.
-export function offerSkipped(userId) {
-  try {
-    const at = Number(localStorage.getItem(SKIP_PREFIX + userId))
-    return !!at && Date.now() - at < ASK_AGAIN_MS
-  } catch { return false }
+export function askedThisSession() {
+  try { return sessionStorage.getItem(ASKED_KEY) === '1' } catch { return false }
 }
-export function skipOffer(userId) {
-  try { localStorage.setItem(SKIP_PREFIX + userId, String(Date.now())) } catch {}
+export function markAsked() {
+  try { sessionStorage.setItem(ASKED_KEY, '1') } catch {}
+}
+
+// Someone who just signed out shouldn't get a Face ID prompt straight away.
+export function noteSignedOut() {
+  try { sessionStorage.setItem(SIGNED_OUT_KEY, '1') } catch {}
+}
+export function justSignedOut() {
+  try { return sessionStorage.getItem(SIGNED_OUT_KEY) === '1' } catch { return false }
+}
+function clearSignedOut() {
+  try { sessionStorage.removeItem(SIGNED_OUT_KEY) } catch {}
 }
 
 // Needs a signed-in user (right after the password sign-in).
-export async function turnOnPasskey() {
+export async function turnOnPasskey(userId) {
   const options = await api.post('/api/auth/passkey/register-options')
   let attestation
   try {
@@ -47,13 +83,13 @@ export async function turnOnPasskey() {
   } catch (err) {
     // This phone already has quick sign-in for this user.
     if (err?.name === 'InvalidStateError' || err?.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') {
-      setReady(true)
+      setReady(userId)
       return
     }
     throw err
   }
   await api.post('/api/auth/passkey/register', attestation)
-  setReady(true)
+  setReady(userId, attestation.id)
 }
 
 // Returns { token, user } from the backend.
@@ -61,9 +97,12 @@ export async function passkeySignIn() {
   const { flowId, options } = await api.postPublic('/api/auth/passkey/login-options')
   const response = await startAuthentication({ optionsJSON: options })
   try {
-    return await api.postPublic('/api/auth/passkey/login', { flowId, response })
+    const result = await api.postPublic('/api/auth/passkey/login', { flowId, response })
+    setReady(result.user?.id, response.id)
+    clearSignedOut()
+    return result
   } catch (err) {
-    if (err?.data?.code === 'passkey_unknown') setReady(false)
+    if (err?.data?.code === 'passkey_unknown') clearReady()
     throw err
   }
 }

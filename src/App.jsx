@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import { ToastProvider } from './components/Toast'
 import PWAUpdatePrompt from './components/PWAUpdatePrompt'
+import PasskeyPrompt from './components/PasskeyPrompt'
 import { ThemeProvider } from './context/ThemeContext'
 import { TourProvider } from './context/TourContext'
 import Layout from './components/Layout'
@@ -158,6 +159,7 @@ export default function App() {
             <TourProvider>
               <AnimatedRoutes />
               <TourOverlay />
+              <PasskeyPrompt />
             </TourProvider>
           </BrowserRouter>
           <PWAUpdatePrompt />
