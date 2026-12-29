@@ -2,7 +2,54 @@ import { Link } from 'react-router-dom'
 import { Plus, ChevronRight } from 'lucide-react'
 import repApi from '../repApi'
 import useLoad from '../useLoad'
+import { useAuth } from '../../hooks/useAuth'
 import { Card, Loading, ErrorBox, ProgressBar, money } from '../ui'
+
+// "Good morning, William" with today's date and what is waiting.
+function Hello({ data }) {
+  const { user } = useAuth()
+  const firstName = (user?.name || '').split(' ')[0] || 'there'
+  const now = new Date()
+  const hour = now.getHours()
+  const part = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
+  const n = data?.followUpsTotal || 0
+  const line = !data ? '' : n ? `${n} ${n === 1 ? 'lead needs' : 'leads need'} a follow-up` : 'No follow-ups waiting'
+  return (
+    <div className="rep-hello">
+      <span className="face" aria-hidden="true">{firstName[0].toUpperCase()}</span>
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+        <h1 className="text-[22px] leading-tight font-bold tracking-tight">Good {part}, {firstName}</h1>
+        <p className="text-sm min-h-[20px]">{line}</p>
+      </div>
+    </div>
+  )
+}
+
+// A month's goal. `main` is the metal card: billed sales, or new doctors for
+// reps who have no sales goal.
+function Goal({ title, goal, format = (n) => n, empty, main }) {
+  const pct = Math.round(goal?.progress_pct || 0)
+  return (
+    <div className={main ? 'rep-metal' : 'r-card p-4'}>
+      <p className={main ? 'text-[17px] font-semibold' : 'r-label'}>{title}</p>
+      {goal ? (
+        <>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className={main ? 'big' : 'r-num'}>{format(goal.current_value)}</p>
+            <p className={`text-[15px] font-medium text-right ${main ? '' : 'r-soft'}`}>{pct}% of {format(goal.target)}</p>
+          </div>
+          <div className={main ? 'mt-3' : 'mt-2'}><ProgressBar pct={goal.progress_pct} /></div>
+        </>
+      ) : (
+        <>
+          <p className={main ? 'big' : 'r-num'}>—</p>
+          {empty && <p className="text-sm">{empty}</p>}
+        </>
+      )}
+    </div>
+  )
+}
 
 export default function Home() {
   const { data, error, loading, reload } = useLoad(() => repApi.home())
@@ -11,11 +58,9 @@ export default function Home() {
   const doctors = data?.progress?.doctorsGoal
 
   return (
-    <div className="space-y-4">
-      <Link
-        to="/rep/leads/new"
-        className="flex items-center justify-center gap-2 w-full rounded-2xl bg-[#06babe] text-white text-lg font-semibold py-4 active:scale-[0.99]"
-      >
+    <div className="space-y-3">
+      <Hello data={data} />
+      <Link to="/rep/leads/new" className="r-btn flex items-center justify-center gap-2 w-full text-lg">
         <Plus size={22} /> Add a lead
       </Link>
 
@@ -25,60 +70,32 @@ export default function Home() {
       {data && (
         <>
           {data.salesTracked && (
-            <Card>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{month} sales (billed)</p>
-              {sales ? (
-                <>
-                  <p className="mt-1 text-2xl font-bold text-slate-800">
-                    {money(sales.current_value)} <span className="text-sm font-medium text-slate-500">of {money(sales.target)}</span>
-                  </p>
-                  <div className="mt-2"><ProgressBar pct={sales.progress_pct} /></div>
-                </>
-              ) : (
-                <>
-                  <p className="mt-1 text-2xl font-bold text-slate-800">—</p>
-                  <p className="text-xs text-slate-500">Waiting for Evident's month-to-date report.</p>
-                </>
-              )}
-            </Card>
+            <Goal main title={`${month} sales (billed)`} goal={sales} format={money} empty="Waiting for Evident's month-to-date report." />
           )}
-
-          <Card>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">New doctors in {month}</p>
-            {doctors ? (
-              <>
-                <p className="mt-1 text-2xl font-bold text-slate-800">
-                  {doctors.current_value} <span className="text-sm font-medium text-slate-500">of {doctors.target}</span>
-                </p>
-                <div className="mt-2"><ProgressBar pct={doctors.progress_pct} /></div>
-              </>
-            ) : (
-              <p className="mt-1 text-2xl font-bold text-slate-800">—</p>
-            )}
-          </Card>
+          <Goal main={!data.salesTracked} title={`New doctors in ${month}`} goal={doctors} />
 
           <div>
-            <h2 className="text-sm font-bold text-slate-700 mb-2">Needs you today</h2>
+            <h2 className="text-xl font-bold tracking-tight r-ink mt-5 mb-2">Needs you today</h2>
             {data.needsYou.length === 0 ? (
-              <Card><p className="text-sm text-slate-500">Nothing waiting on you. Nice.</p></Card>
+              <Card><p className="text-sm r-soft">Nothing waiting on you. Nice.</p></Card>
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+              <div className="r-card r-list">
                 {data.needsYou.map((item, i) => (
                   <Link
                     key={i}
                     to={item.leadId ? `/rep/leads/${item.leadId}` : `/rep/doctors/${item.clientId}`}
-                    className="flex items-center gap-3 px-4 py-3 active:bg-slate-50"
+                    className="flex items-center gap-3 px-4 py-3 r-row"
                   >
-                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${item.kind === 'shipped' ? 'bg-emerald-500' : item.kind === 'waiting-first-case' ? 'bg-amber-500' : 'bg-[#06babe]'}`} />
-                    <span className="flex-1 text-sm text-slate-700">{item.text}</span>
-                    <ChevronRight size={16} className="text-slate-400" />
+                    <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${item.kind === 'shipped' ? 'bg-[var(--r-dot-green)]' : item.kind === 'waiting-first-case' ? 'bg-[var(--r-dot-amber)]' : 'bg-[var(--r-fill)]'}`} />
+                    <span className="flex-1 text-sm r-ink">{item.text}</span>
+                    <ChevronRight size={16} className="r-soft" />
                   </Link>
                 ))}
               </div>
             )}
             {data.followUpsTotal > data.needsYou.filter((i) => i.kind === 'follow-up').length && (
-              <p className="text-xs text-slate-500 mt-2">
-                {data.followUpsTotal} leads in all need a follow-up. <Link to="/rep/leads" className="text-[#207290] font-semibold">See Leads</Link>
+              <p className="text-xs r-soft mt-2">
+                {data.followUpsTotal} leads in all need a follow-up. <Link to="/rep/leads" className="r-link font-semibold">See Leads</Link>
               </p>
             )}
           </div>

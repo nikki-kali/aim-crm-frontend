@@ -15,25 +15,25 @@ export default function Doctors() {
     <div>
       <PageTitle>Doctors</PageTitle>
       <div className="relative mb-3">
-        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search doctors" className={`${inputClass} pl-10`} />
+        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 r-soft" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search doctors" aria-label="Search doctors" className={`${inputClass} pl-10`} />
       </div>
       {loading && <Loading />}
       <ErrorBox error={error} onRetry={reload} />
       {data && (list.length === 0 ? (
-        <p className="text-sm text-slate-500 py-6 text-center">{data.length === 0 ? 'No doctors yet. They appear here once their first case books in Evident.' : 'No match.'}</p>
+        <p className="text-sm r-soft py-6 text-center">{data.length === 0 ? 'No doctors yet. They appear here once their first case books in Evident.' : 'No match.'}</p>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+        <div className="r-card r-list">
           {list.map((d) => (
-            <Link key={d.id} to={`/rep/doctors/${d.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-slate-50">
+            <Link key={d.id} to={`/rep/doctors/${d.id}`} className="flex items-center gap-3 px-4 py-3 r-row">
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-800 truncate">{d.doctor_name}</p>
-                <p className="text-xs text-slate-500 truncate">{[d.clinic_name, d.evident_customer_code].filter(Boolean).join(' · ')}</p>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-sm font-semibold r-ink truncate">{d.doctor_name}</p>
+                <p className="text-xs r-soft truncate">{[d.clinic_name, d.evident_customer_code].filter(Boolean).join(' · ')}</p>
+                <p className="text-xs r-soft mt-0.5">
                   {d.open_cases} open {d.open_cases === 1 ? 'case' : 'cases'}{d.last_booked_on ? ` · last booked ${d.last_booked_on}` : ''}
                 </p>
               </div>
-              <ChevronRight size={16} className="text-slate-400" />
+              <ChevronRight size={16} className="r-soft" />
             </Link>
           ))}
         </div>

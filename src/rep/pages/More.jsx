@@ -56,14 +56,14 @@ function Reports() {
 
   return (
     <Card className="space-y-3">
-      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Reports</p>
+      <p className="r-label">Reports</p>
       <div className="grid grid-cols-3 gap-2">
         {KINDS.map(([k, label]) => (
-          <button key={k} onClick={() => setKind(k)} className={`rounded-xl py-2 text-sm font-semibold border ${kind === k ? 'bg-[#207290] text-white border-[#207290]' : 'bg-white text-slate-700 border-slate-200'}`}>{label}</button>
+          <button key={k} onClick={() => setKind(k)} className={`r-seg ${kind === k ? 'on' : ''}`}>{label}</button>
         ))}
       </div>
       <DateRangePicker value={range} onChange={setRange} />
-      <p className="text-xs text-slate-500">{kind === 'leads' ? 'Leads added in these dates.' : kind === 'cases' ? 'Cases booked in these dates.' : 'Booked and billed per doctor, from the CRM.'}</p>
+      <p className="text-xs r-soft">{kind === 'leads' ? 'Leads added in these dates.' : kind === 'cases' ? 'Cases booked in these dates.' : 'Booked and billed per doctor, from the CRM.'}</p>
       {kind === 'leads' && (
         <div className="grid grid-cols-2 gap-2">
           <Field label="Status">
@@ -129,11 +129,11 @@ function Feedback() {
 
   return (
     <Card>
-      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Send feedback about the app</p>
+      <p className="r-label mb-3">Send feedback about the app</p>
       <form onSubmit={send} className="space-y-3">
         <div className="grid grid-cols-3 gap-2">
           {FEEDBACK_TYPES.map(([k, label, Icon]) => (
-            <button type="button" key={k} onClick={() => setType(k)} className={`flex items-center justify-center gap-1 rounded-xl py-2 text-sm font-semibold border ${type === k ? 'bg-[#207290] text-white border-[#207290]' : 'bg-white text-slate-700 border-slate-200'}`}>
+            <button type="button" key={k} onClick={() => setType(k)} className={`flex items-center justify-center gap-1 r-seg ${type === k ? 'on' : ''}`}>
               <Icon size={15} /> {label}
             </button>
           ))}
@@ -154,8 +154,8 @@ export default function More() {
       <Reports />
       <Feedback />
       <Card>
-        <p className="text-sm text-slate-600">Signed in as <span className="font-semibold">{user?.name || user?.email}</span></p>
-        <button onClick={() => { signOut(); navigate('/login') }} className="mt-3 flex items-center gap-2 text-sm font-semibold text-red-600"><LogOut size={16} /> Sign out</button>
+        <p className="text-sm r-soft">Signed in as <span className="font-semibold">{user?.name || user?.email}</span></p>
+        <button onClick={() => { signOut(); navigate('/login') }} className="mt-3 flex items-center gap-2 text-sm font-semibold r-red"><LogOut size={16} /> Sign out</button>
       </Card>
     </div>
   )

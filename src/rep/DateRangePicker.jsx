@@ -32,16 +32,15 @@ const PRESETS = [
 ]
 
 export default function DateRangePicker({ value, onChange }) {
-  const input = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm'
   return (
     <div className="space-y-2">
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
+      <div className="flex gap-2 overflow-x-auto rep-scroll pb-1 -mx-4 px-4">
         {PRESETS.map(([key, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => onChange(key === 'custom' ? { ...value, preset: 'custom' } : presetRange(key))}
-            className={`flex-shrink-0 rounded-full px-3 py-1.5 text-sm font-medium border ${value.preset === key ? 'bg-[#207290] text-white border-[#207290]' : 'bg-white text-slate-600 border-slate-200'}`}
+            className={`r-chip ${value.preset === key ? 'on' : ''}`}
           >
             {label}
           </button>
@@ -49,15 +48,15 @@ export default function DateRangePicker({ value, onChange }) {
       </div>
       {value.preset === 'custom' && (
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-xs text-slate-500">From
-            <input type="date" value={value.from} max={value.to} onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })} className={input} />
+          <label className="text-xs r-soft">From
+            <input type="date" value={value.from} max={value.to} onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })} className="r-input mt-1" />
           </label>
-          <label className="text-xs text-slate-500">To
-            <input type="date" value={value.to} min={value.from} onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })} className={input} />
+          <label className="text-xs r-soft">To
+            <input type="date" value={value.to} min={value.from} onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })} className="r-input mt-1" />
           </label>
         </div>
       )}
-      {value.preset !== 'custom' && <p className="text-xs text-slate-500">{value.from} to {value.to}</p>}
+      {value.preset !== 'custom' && <p className="text-xs r-soft">{value.from} to {value.to}</p>}
     </div>
   )
 }

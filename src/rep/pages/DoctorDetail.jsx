@@ -11,11 +11,11 @@ const STEPS = ['Case Received', 'In Production', 'Ready to Ship', 'Shipped']
 
 function CaseSteps({ step }) {
   const reached = step === 'Closed' ? STEPS.length - 1 : STEPS.indexOf(step)
-  if (reached < 0) return <span className="text-xs text-slate-500">{step || 'Unknown'}</span>
+  if (reached < 0) return <span className="text-xs r-soft">{step || 'Unknown'}</span>
   return (
     <div>
-      <div className="flex gap-1">{STEPS.map((s, i) => <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= reached ? 'bg-[#06babe]' : 'bg-slate-200'}`} />)}</div>
-      <p className="text-xs text-slate-600 mt-1">{step}</p>
+      <div className="flex gap-1">{STEPS.map((s, i) => <span key={s} className={`r-step ${i <= reached ? 'on' : ''}`} />)}</div>
+      <p className="text-xs r-soft mt-1">{step}</p>
     </div>
   )
 }
@@ -68,36 +68,36 @@ export default function DoctorDetail() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-sm font-semibold text-[#207290]"><ChevronLeft size={18} /> Back</button>
+      <button onClick={() => navigate(-1)} className="r-back"><ChevronLeft size={18} /> Back</button>
       {doctors.loading && <Loading />}
       <ErrorBox error={doctors.error} onRetry={doctors.reload} />
       {doctors.data && !doctor && <ErrorBox error={{ message: 'This doctor is not on your list.' }} />}
       {doctor && (
         <>
           <Card>
-            <h1 className="text-lg font-bold text-slate-800">{doctor.doctor_name}</h1>
-            <p className="text-sm text-slate-500">{[doctor.clinic_name, doctor.brand].filter(Boolean).join(' · ')}</p>
-            {doctor.evident_customer_code && <p className="text-sm mt-1">Account <span className="font-mono font-semibold text-[#207290]">{doctor.evident_customer_code}</span></p>}
+            <h1 className="r-title">{doctor.doctor_name}</h1>
+            <p className="text-sm r-soft">{[doctor.clinic_name, doctor.brand].filter(Boolean).join(' · ')}</p>
+            {doctor.evident_customer_code && <p className="text-sm mt-1">Account <span className="font-semibold r-link">{doctor.evident_customer_code}</span></p>}
             <div className="mt-2 space-y-1.5 text-sm">
-              {doctor.phone && <a href={`tel:${doctor.phone}`} className="flex items-center gap-2 text-[#207290]"><Phone size={16} /> {doctor.phone}</a>}
-              {doctor.email && <a href={`mailto:${doctor.email}`} className="flex items-center gap-2 text-[#207290] break-all"><Mail size={16} /> {doctor.email}</a>}
+              {doctor.phone && <a href={`tel:${doctor.phone}`} className="flex items-center gap-2 r-link"><Phone size={16} /> {doctor.phone}</a>}
+              {doctor.email && <a href={`mailto:${doctor.email}`} className="flex items-center gap-2 r-link break-all"><Mail size={16} /> {doctor.email}</a>}
             </div>
           </Card>
 
           <Card>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Cases</p>
+            <p className="r-label mb-2">Cases</p>
             {cases.loading && <Loading />}
             <ErrorBox error={cases.error} onRetry={cases.reload} />
-            {cases.data && cases.data.length === 0 && <p className="text-sm text-slate-500">No cases yet.</p>}
-            <div className="divide-y divide-slate-100">
+            {cases.data && cases.data.length === 0 && <p className="text-sm r-soft">No cases yet.</p>}
+            <div className="r-list">
               {(cases.data || []).map((c) => (
                 <div key={c.id} className="py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-800">#{c.evident_case_number || '—'} <span className="font-normal text-slate-500">{c.patient}</span></p>
-                    <p className="text-sm text-slate-700">{money(c.value)}</p>
+                    <p className="text-sm font-semibold r-ink">#{c.evident_case_number || '—'} <span className="font-normal r-soft">{c.patient}</span></p>
+                    <p className="text-sm r-ink">{money(c.value)}</p>
                   </div>
-                  <p className="text-xs text-slate-500 mb-1.5">{[c.product, c.booked_on && `booked ${c.booked_on}`, c.ship_date && `ships ${c.ship_date}`].filter(Boolean).join(' · ')}</p>
-                  {c.on_hold && <p className="flex items-center gap-1 text-xs font-semibold text-amber-700 mb-1"><PauseCircle size={14} /> On hold</p>}
+                  <p className="text-xs r-soft mb-1.5">{[c.product, c.booked_on && `booked ${c.booked_on}`, c.ship_date && `ships ${c.ship_date}`].filter(Boolean).join(' · ')}</p>
+                  {c.on_hold && <p className="flex items-center gap-1 text-xs font-semibold r-amber mb-1"><PauseCircle size={14} /> On hold</p>}
                   <CaseSteps step={c.step} />
                 </div>
               ))}
@@ -105,23 +105,23 @@ export default function DoctorDetail() {
           </Card>
 
           <Card className="space-y-3">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Billing summary (not an invoice)</p>
+            <p className="r-label">Billing summary (not an invoice)</p>
             <DateRangePicker value={range} onChange={(r) => { setRange(r); setSent(false) }} />
             {billing.loading && <Loading />}
             <ErrorBox error={billing.error} onRetry={billing.reload} />
             {billing.data && (
               <>
                 {billing.data.rows.length === 0 ? (
-                  <p className="text-sm text-slate-500">Nothing billed in these dates.</p>
+                  <p className="text-sm r-soft">Nothing billed in these dates.</p>
                 ) : (
-                  <div className="text-sm divide-y divide-slate-100">
+                  <div className="text-sm r-list">
                     {billing.data.rows.map((r, i) => (
                       <div key={i} className="flex justify-between py-1.5">
-                        <span className="text-slate-600">{r.invoice_date} · #{r.evident_case_number} {r.patient}</span>
-                        <span className="text-slate-800">{money(r.amount)}</span>
+                        <span className="r-soft">{r.invoice_date} · #{r.evident_case_number} {r.patient}</span>
+                        <span className="r-ink">{money(r.amount)}</span>
                       </div>
                     ))}
-                    <div className="flex justify-between pt-2 font-bold text-[#207290]"><span>Total</span><span>{money(billing.data.total)}</span></div>
+                    <div className="flex justify-between pt-2 font-bold r-link"><span>Total</span><span>{money(billing.data.total)}</span></div>
                   </div>
                 )}
                 <div className="flex gap-2">
@@ -133,10 +133,10 @@ export default function DoctorDetail() {
           </Card>
 
           <Card className="space-y-3">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Request invoice copy</p>
-            <p className="text-sm text-slate-600">Asks the office to send {doctor.doctor_name} the official invoices from Evident for {range.from} to {range.to}.</p>
+            <p className="r-label">Request invoice copy</p>
+            <p className="text-sm r-soft">Asks the office to send {doctor.doctor_name} the official invoices from Evident for {range.from} to {range.to}.</p>
             {sent ? (
-              <p className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm p-3">Sent to the office. They'll send the official invoices from Evident.</p>
+              <p className="r-note tone-green">Sent to the office. They'll send the official invoices from Evident.</p>
             ) : (
               <>
                 <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Note for the office (optional)" className={inputClass} />

@@ -7,9 +7,9 @@ import { Card, Loading, ErrorBox, PageTitle, money } from '../ui'
 function Total({ label, side }) {
   return (
     <Card>
-      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-slate-800">{money(side.total)}</p>
-      <p className="text-[11px] text-slate-400">{side.source === 'evident' ? "Evident's month-to-date" : 'CRM records'}</p>
+      <p className="r-label">{label}</p>
+      <p className="mt-1 r-num">{money(side.total)}</p>
+      <p className="text-xs r-soft">{side.source === 'evident' ? "Evident's month-to-date" : 'CRM records'}</p>
     </Card>
   )
 }
@@ -33,18 +33,18 @@ export default function Sales() {
             <Total label="Booked" side={data.booked} />
             <Total label="Billed" side={data.billed} />
           </div>
-          {data.note && <p className="text-xs text-slate-500">{data.note}</p>}
+          {data.note && <p className="text-xs r-soft">{data.note}</p>}
           <Card>
-            <div className="flex text-xs font-semibold text-slate-500 uppercase tracking-wide pb-2">
+            <div className="flex r-label pb-2">
               <span className="flex-1">Doctor</span><span className="w-20 text-right">Booked</span><span className="w-20 text-right">Billed</span>
             </div>
-            {rows.length === 0 && <p className="text-sm text-slate-500">No sales in these dates.</p>}
-            <div className="divide-y divide-slate-100">
+            {rows.length === 0 && <p className="text-sm r-soft">No sales in these dates.</p>}
+            <div className="r-list">
               {rows.map((r) => (
                 <div key={r.n} className="flex items-center py-2 text-sm">
-                  <span className="flex-1 min-w-0 truncate text-slate-700">{r.n}</span>
-                  <span className="w-20 text-right text-slate-600">{money(r.booked)}</span>
-                  <span className="w-20 text-right font-semibold text-slate-800">{money(r.billed)}</span>
+                  <span className="flex-1 min-w-0 truncate r-ink">{r.n}</span>
+                  <span className="w-20 text-right r-soft">{money(r.booked)}</span>
+                  <span className="w-20 text-right font-semibold r-ink">{money(r.billed)}</span>
                 </div>
               ))}
             </div>

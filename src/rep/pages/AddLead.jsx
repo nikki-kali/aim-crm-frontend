@@ -58,20 +58,20 @@ export default function AddLead() {
   if (saved) {
     return (
       <Card className="text-center space-y-3">
-        <p className="text-sm text-slate-500">Lead saved</p>
-        <p className="text-lg font-bold text-slate-800">{saved.doctor_name}</p>
+        <p className="text-sm r-soft">Lead saved</p>
+        <p className="r-title">{saved.doctor_name}</p>
         {saved.evident_customer_code ? (
           <>
-            <p className="text-sm text-slate-600">Account number</p>
-            <p className="text-3xl font-mono font-bold text-[#207290]">{saved.evident_customer_code}</p>
-            <p className="text-xs text-slate-500">The office has been emailed to set up the account in Evident.</p>
+            <p className="text-sm r-soft">Account number</p>
+            <p className="text-4xl font-bold tracking-tight r-link">{saved.evident_customer_code}</p>
+            <p className="text-xs r-soft">The office has been emailed to set up the account in Evident.</p>
           </>
         ) : (
-          <p className="text-sm text-slate-600">The office has been emailed. The account number will be added once your number series is set up.</p>
+          <p className="text-sm r-soft">The office has been emailed. The account number will be added once your number series is set up.</p>
         )}
         <div className="flex gap-2 pt-2">
-          <button onClick={() => { clearDraft(draftKey); setForm(EMPTY); setSaved(null) }} className="flex-1 rounded-xl border border-[#207290] text-[#207290] font-semibold py-2.5">Add another</button>
-          <Link to={`/rep/leads/${saved.id}`} className="flex-1 rounded-xl bg-[#06babe] text-white font-semibold py-2.5">Open lead</Link>
+          <button onClick={() => { clearDraft(draftKey); setForm(EMPTY); setSaved(null) }} className="flex-1 r-btn2">Add another</button>
+          <Link to={`/rep/leads/${saved.id}`} className="flex-1 r-btn flex items-center justify-center">Open lead</Link>
         </div>
       </Card>
     )
@@ -79,8 +79,8 @@ export default function AddLead() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-sm font-semibold text-[#207290]"><ChevronLeft size={18} /> Back</button>
-      <h1 className="text-lg font-bold text-slate-800">Add a lead</h1>
+      <button onClick={() => navigate(-1)} className="r-back"><ChevronLeft size={18} /> Back</button>
+      <h1 className="r-title">Add a lead</h1>
       <form onSubmit={submit} className="space-y-3">
         <Field label="Doctor" required><input value={form.doctor_name} onChange={set('doctor_name')} required className={inputClass} placeholder="Dr. Jane Smith" /></Field>
         <Field label="Practice"><input value={form.clinic_name} onChange={set('clinic_name')} className={inputClass} /></Field>
@@ -94,7 +94,7 @@ export default function AddLead() {
                 type="button"
                 key={b}
                 onClick={() => setForm((f) => ({ ...f, brand: b }))}
-                className={`rounded-xl py-2.5 text-sm font-semibold border ${form.brand === b ? 'bg-[#207290] text-white border-[#207290]' : 'bg-white text-slate-700 border-slate-200'}`}
+                className={`r-seg ${form.brand === b ? 'on' : ''}`}
               >
                 {b}
               </button>
