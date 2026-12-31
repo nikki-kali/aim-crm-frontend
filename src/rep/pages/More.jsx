@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Download, LogOut, Bug, Lightbulb, MessageSquare } from 'lucide-react'
+import { ArrowLeftRight, Download, LogOut, Bug, Lightbulb, MessageSquare } from 'lucide-react'
 import repApi from '../repApi'
 import useLoad from '../useLoad'
 import { useAuth } from '../../hooks/useAuth'
@@ -8,6 +8,8 @@ import { useToast } from '../../components/Toast'
 import DateRangePicker, { presetRange } from '../DateRangePicker'
 import { Card, Field, inputClass, PrimaryButton, SecondaryButton } from '../ui'
 import { STATUSES } from './Leads'
+import { hasTwoViews } from '../../leadership/access'
+import { saveView } from '../../leadership/device'
 
 const KINDS = [
   ['leads', 'Leads'],
@@ -153,6 +155,12 @@ export default function More() {
     <div className="space-y-4">
       <Reports />
       <Feedback />
+      {hasTwoViews(user) && (
+        <Card>
+          <p className="r-label">Change view</p>
+          <button onClick={() => { saveView('lead'); navigate('/leadership') }} className="mt-3 flex items-center gap-2 text-sm font-semibold"><ArrowLeftRight size={16} /> Leadership</button>
+        </Card>
+      )}
       <Card>
         <p className="text-sm r-soft">Signed in as <span className="font-semibold">{user?.name || user?.email}</span></p>
         <button onClick={() => { signOut(); navigate('/login') }} className="mt-3 flex items-center gap-2 text-sm font-semibold r-red"><LogOut size={16} /> Sign out</button>

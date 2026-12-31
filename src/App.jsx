@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { AuthProvider, useAuth } from './hooks/useAuth'
@@ -44,6 +45,10 @@ import RepDoctors from './rep/pages/Doctors'
 import RepDoctorDetail from './rep/pages/DoctorDetail'
 import RepSales from './rep/pages/Sales'
 import RepMore from './rep/pages/More'
+import { homePathFor } from './leadership/access'
+
+// Only the few people with leadership access ever download it.
+const LeadershipApp = lazy(() => import('./leadership/LeadershipApp'))
 
 const Spinner = () => (
   <div className="min-h-screen flex items-center justify-center">
@@ -54,14 +59,16 @@ const Spinner = () => (
   </div>
 )
 
-// Sales reps only ever see the sales rep app (src/rep); everyone else the full CRM.
-export const homePathFor = (user) => (user?.role === 'sales_rep' ? '/rep' : '/dashboard')
+// Leadership sees the Leadership Portal (src/leadership), sales reps the sales
+// rep app (src/rep), everyone else the full CRM. Someone who is both picks a
+// view and can change it. See homePathFor in leadership/access.js.
+const hasOwnApp = (user) => user.leadership === true || user.role === 'sales_rep'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
-  if (user.role === 'sales_rep') return <Navigate to="/rep" replace />
+  if (hasOwnApp(user)) return <Navigate to={homePathFor(user)} replace />
   return <Layout><PageTransition>{children}</PageTransition></Layout>
 }
 
@@ -69,7 +76,7 @@ function AdminRoute({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
-  if (user.role !== 'admin') return <Navigate to={homePathFor(user)} replace />
+  if (user.role !== 'admin' || hasOwnApp(user)) return <Navigate to={homePathFor(user)} replace />
   return <Layout><PageTransition>{children}</PageTransition></Layout>
 }
 
@@ -77,8 +84,19 @@ function RepRoute({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
-  if (user.role !== 'sales_rep') return <Navigate to="/dashboard" replace />
+  if (user.role !== 'sales_rep') return <Navigate to={homePathFor(user)} replace />
   return children
+}
+
+// Hiding the screens is only a courtesy: the server refuses the figures to
+// anyone not on the list. Undefined means the check could not be made (no
+// connection), and the portal then says so itself.
+function LeadershipRoute() {
+  const { user, loading } = useAuth()
+  if (loading) return <Spinner />
+  if (!user) return <Navigate to="/login" replace />
+  if (user.leadership === false) return <Navigate to={homePathFor(user)} replace />
+  return <Suspense fallback={<Spinner />}><LeadershipApp /></Suspense>
 }
 
 function HomeRedirect() {
@@ -110,6 +128,8 @@ function RepRoutes() {
 function AnimatedRoutes() {
   const location = useLocation()
   if (location.pathname === '/rep' || location.pathname.startsWith('/rep/')) return <RepRoutes />
+  // Its own shell and page animations too.
+  if (location.pathname === '/leadership' || location.pathname.startsWith('/leadership/')) return <LeadershipRoute />
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>

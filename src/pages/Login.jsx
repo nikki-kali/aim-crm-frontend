@@ -6,6 +6,7 @@ import { SIGNIN_NOTICE_KEY } from '../lib/api'
 import {
   passkeySupported, passkeyReadyHere, passkeyReadyFor, markAsked, justSignedOut, turnOnPasskey, cancelledByUser,
 } from '../lib/passkeys'
+import { homePathFor } from '../leadership/access'
 import { useNavigate } from 'react-router-dom'
 
 const ORBS = [
@@ -52,7 +53,7 @@ export default function Login() {
   }, [offerFor])
 
 
-  const home = (u) => navigate(u?.role === 'sales_rep' ? '/rep' : '/dashboard')
+  const home = (u) => navigate(homePathFor(u))
 
   // automatic: the page asked by itself, so keep any note already showing (such
   // as "your sign-in has expired") and don't report a passing problem.

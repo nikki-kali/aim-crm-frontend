@@ -94,6 +94,7 @@ export function AuthProvider({ children }) {
     try {
       Object.keys(localStorage).filter((k) => k.startsWith('rep_add_lead_draft')).forEach((k) => localStorage.removeItem(k))
       localStorage.removeItem('crm_last_email')
+      localStorage.removeItem('aim-view') // leadership or sales rep view: asked again next time
     } catch {}
     noteSignedOut()
     setUser(null)
