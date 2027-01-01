@@ -7,7 +7,7 @@ import {
   passkeySupported, passkeyReadyHere, passkeyReadyFor, markAsked, justSignedOut, turnOnPasskey, cancelledByUser,
 } from '../lib/passkeys'
 import { homePathFor } from '../leadership/access'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 const ORBS = [
   { size: 520, top: '-10%', left: '-10%', x: [0, 40, 0], y: [0, 30, 0], dur: 12, color: '#06babe', opacity: 0.18 },
@@ -21,6 +21,7 @@ const LAST_EMAIL_KEY = 'crm_last_email'
 export default function Login() {
   const { signIn, signInWithPasskey } = useAuth()
   const navigate = useNavigate()
+  const passwordSet = useLocation().state?.passwordSet === true
   // The last email used with "Keep me signed in" is filled in for next time,
   // so signing in again only needs the password (or the phone's saved one).
   const [email, setEmail] = useState(() => {
@@ -246,6 +247,9 @@ export default function Login() {
             </div>
           )}
           <form onSubmit={handleSubmit} className="space-y-4">
+            {passwordSet && !error && (
+              <p role="status" className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">Your password is saved. Sign in with it now.</p>
+            )}
             <div>
               <label className="label">Email</label>
               <input

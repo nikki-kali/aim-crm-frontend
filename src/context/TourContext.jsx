@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import api from '../lib/api'
 import { useAuth } from '../hooks/useAuth'
 import { TOUR_MODULES, FULL_TOUR_ORDER } from '../lib/tourSteps'
+import { canOpen } from '../leadership/access'
 
 const TourContext = createContext(null)
 
@@ -27,7 +28,7 @@ export function TourProvider({ children }) {
   const pollRef = useRef(null)
 
   const loadProgress = useCallback(async () => {
-    if (!user) return
+    if (!user || !canOpen(user, 'crm')) return
     try {
       const rows = await api.get('/api/training/progress')
       setCompleted(rows)

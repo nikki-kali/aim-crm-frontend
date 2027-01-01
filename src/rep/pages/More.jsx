@@ -8,7 +8,8 @@ import { useToast } from '../../components/Toast'
 import DateRangePicker, { presetRange } from '../DateRangePicker'
 import { Card, Field, inputClass, PrimaryButton, SecondaryButton } from '../ui'
 import { STATUSES } from './Leads'
-import { hasTwoViews } from '../../leadership/access'
+import { VIEW_PATHS, viewsFor } from '../../leadership/access'
+import { viewingRep } from '../viewingRep'
 import { saveView } from '../../leadership/device'
 
 const KINDS = [
@@ -47,7 +48,7 @@ function Reports() {
       else {
         const data = await repApi.report(kind, params())
         const { downloadReportPdf } = await import('../RepPDF')
-        await downloadReportPdf(kind, data, user?.name)
+        await downloadReportPdf(kind, data, viewingRep()?.name || user?.name)
       }
     } catch (err) {
       toast(err.message, 'error')
@@ -151,14 +152,17 @@ function Feedback() {
 export default function More() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const others = viewsFor(user).filter((v) => v !== 'rep')
   return (
     <div className="space-y-4">
       <Reports />
       <Feedback />
-      {hasTwoViews(user) && (
+      {others.length > 0 && (
         <Card>
           <p className="r-label">Change view</p>
-          <button onClick={() => { saveView('lead'); navigate('/leadership') }} className="mt-3 flex items-center gap-2 text-sm font-semibold"><ArrowLeftRight size={16} /> Leadership</button>
+          {others.map((v) => (
+            <button key={v} onClick={() => { saveView(v); navigate(VIEW_PATHS[v]) }} className="mt-1 flex w-full min-h-[44px] items-center gap-2 text-sm font-semibold"><ArrowLeftRight size={16} /> {{ lead: 'Leadership', crm: 'CRM' }[v]}</button>
+          ))}
         </Card>
       )}
       <Card>

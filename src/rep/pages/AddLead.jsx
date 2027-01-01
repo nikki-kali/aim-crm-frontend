@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import repApi from '../repApi'
+import { viewingRep } from '../viewingRep'
 import { useAuth } from '../../hooks/useAuth'
 import { Card, Field, inputClass, PrimaryButton, ErrorBox } from '../ui'
 
@@ -33,7 +34,7 @@ function clearDraft(key) {
 export default function AddLead() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const draftKey = DRAFT_PREFIX + (user?.id || 'unknown')
+  const draftKey = DRAFT_PREFIX + (viewingRep()?.id || user?.id || 'unknown')
   const [form, setForm] = useState(() => loadDraft(draftKey))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)

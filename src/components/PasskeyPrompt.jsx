@@ -30,7 +30,7 @@ export default function PasskeyPrompt() {
     setAsking(false)
     setPassword('')
     setError('')
-    if (loading || !userId || pathname === '/login' || passkeyReadyFor(userId) || askedThisSession()) return
+    if (loading || !userId || pathname === '/login' || pathname === '/set-password' || passkeyReadyFor(userId) || askedThisSession()) return
     let live = true
     passkeySupported().then((ok) => { if (live && ok) setOpen(true) })
     return () => { live = false }

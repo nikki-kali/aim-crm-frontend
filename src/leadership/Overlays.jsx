@@ -5,9 +5,10 @@ import { play, SOUNDS } from './device'
 
 const LeadIcon = () => <svg className="vi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20v-6M12 20V9M19 20V4" /></svg>
 const RepIcon = () => <svg className="vi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-4.5 4-6.5 7.5-6.5s6.5 2 7.5 6.5" /></svg>
-export const VIEWS = [['lead', 'Leadership', LeadIcon], ['rep', 'Sales rep', RepIcon]]
+const CrmIcon = () => <svg className="vi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
+export const VIEWS = [['lead', 'Leadership', LeadIcon], ['rep', 'Sales rep', RepIcon], ['crm', 'CRM', CrmIcon]]
 
-export function Menu({ name, twoViews, onView, onTour, onSignOut, onClose }) {
+export function Menu({ name, views, onView, onTour, onSignOut, onClose }) {
   const ref = useRef(null)
   const title = useRef(null)
   useEffect(() => { ref.current.showModal(); title.current.focus() }, [])
@@ -20,11 +21,11 @@ export function Menu({ name, twoViews, onView, onTour, onSignOut, onClose }) {
         <h2 id="lp-menu-name" tabIndex={-1} ref={title}>{name}</h2>
         <button type="button" className="shut" aria-label="Close" onClick={shut}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
       </div>
-      {twoViews && (
+      {views.length > 1 && (
         <div data-multi="">
           <h3 className="sheet-label" id="lp-cv">Change view</h3>
           <ul className="picks" aria-labelledby="lp-cv">
-            {VIEWS.map(([key, label, Icon]) => (
+            {VIEWS.filter(([key]) => views.includes(key)).map(([key, label, Icon]) => (
               <li key={key}><button type="button" className="pick" aria-pressed={key === 'lead'} onClick={() => (key === 'lead' ? shut() : onView(key))}><Icon /><span className="pick-name">{label}</span><svg className="ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button></li>
             ))}
           </ul>

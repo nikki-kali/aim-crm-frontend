@@ -6,7 +6,7 @@ const write = (key, value) => { try { localStorage.setItem(key, value) } catch {
 export const savedMode = () => (read('aim-mode') === 'light' ? 'light' : 'dark')
 export const saveMode = (mode) => write('aim-mode', mode)
 
-export const savedView = () => { const v = read('aim-view'); return v === 'lead' || v === 'rep' ? v : '' }
+export const savedView = () => { const v = read('aim-view'); return ['crm', 'lead', 'rep'].includes(v) ? v : '' }
 export const saveView = (view) => write('aim-view', view)
 
 // If storage is blocked the tour would come back on every visit, so treat it as seen.

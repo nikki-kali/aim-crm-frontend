@@ -1,6 +1,7 @@
 // The sales rep app's calls to the backend (/api/rep, plus the existing lead
 // notes/history and feedback endpoints).
 import api from '../lib/api'
+import { viewingRep } from './viewingRep'
 
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000'
 
@@ -10,6 +11,9 @@ function qs(params = {}) {
   const s = p.toString()
   return s ? `?${s}` : ''
 }
+
+// An address under /api/rep. An admin says which rep's data it is about.
+const rep = (path, params) => `/api/rep${path}${qs({ ...params, rep_id: viewingRep()?.id })}`
 
 // Fetches a file with the sign-in token in the header (never in the URL) and
 // saves it.
@@ -35,20 +39,20 @@ export function saveBlob(blob, name) {
 }
 
 const repApi = {
-  home: () => api.get('/api/rep/home'),
-  leads: (params) => api.get(`/api/rep/leads${qs(params)}`),
-  lead: (id) => api.get(`/api/rep/leads/${id}`),
-  createLead: (body) => api.post('/api/rep/leads', body),
-  setLeadStatus: (id, status) => api.put(`/api/rep/leads/${id}/status`, { status }),
+  home: () => api.get(rep('/home')),
+  leads: (params) => api.get(rep(`/leads`, params)),
+  lead: (id) => api.get(rep(`/leads/${id}`)),
+  createLead: (body) => api.post(rep('/leads'), body),
+  setLeadStatus: (id, status) => api.put(rep(`/leads/${id}/status`), { status }),
   leadActivities: (id) => api.get(`/api/leads/${id}/activities`),
   addLeadNote: (id, text) => api.post(`/api/leads/${id}/notes`, { text }),
-  doctors: () => api.get('/api/rep/doctors'),
-  doctorCases: (id) => api.get(`/api/rep/doctors/${id}/cases`),
-  sales: (from, to) => api.get(`/api/rep/sales${qs({ from, to })}`),
-  billing: (clientId, from, to) => api.get(`/api/rep/doctors/${clientId}/billing${qs({ from, to })}`),
-  requestInvoiceCopy: (body) => api.post('/api/rep/invoice-requests', body),
-  report: (kind, params) => api.get(`/api/rep/reports/${kind}${qs(params)}`),
-  reportCsvUrl: (kind, params) => `/api/rep/reports/${kind}${qs({ ...params, format: 'csv' })}`,
+  doctors: () => api.get(rep('/doctors')),
+  doctorCases: (id) => api.get(rep(`/doctors/${id}/cases`)),
+  sales: (from, to) => api.get(rep(`/sales`, { from, to })),
+  billing: (clientId, from, to) => api.get(rep(`/doctors/${clientId}/billing`, { from, to })),
+  requestInvoiceCopy: (body) => api.post(rep('/invoice-requests'), body),
+  report: (kind, params) => api.get(rep(`/reports/${kind}`, params)),
+  reportCsvUrl: (kind, params) => rep(`/reports/${kind}`, { ...params, format: 'csv' }),
   downloadReportCsv: (kind, params) => downloadFile(repApi.reportCsvUrl(kind, params), `${kind}.csv`),
   sendFeedback: (body) => api.post('/api/feedback', body),
 }

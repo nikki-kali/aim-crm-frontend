@@ -506,15 +506,15 @@ const SECTIONS = [
     color: 'text-slate-500',
     bg: 'bg-slate-100',
     adminOnly: true,
-    summary: 'Create and manage CRM user accounts. Assign staff or admin roles to control who can access which features.',
+    summary: 'Create and manage CRM user accounts. Give each person a role to control what they can open.',
     steps: [
       {
         title: 'Creating a New User',
-        desc: 'Click "New User". Enter the full name, email address, a temporary password, and select a role (Staff or Admin). Click "Save". The new user can log in immediately and should change their password after first login.',
+        desc: 'Click "New User". Enter the full name, email address, a temporary password, and select a role (Admin, Leadership, Sales Rep or Staff). Click "Save". The new user can log in immediately and should change their password after first login.',
       },
       {
-        title: 'Staff vs Admin Roles',
-        desc: 'Staff users can access: Dashboard, Leads, Clients, Cases, Pipeline, Reports, and Case Pickup Schedules. Admin users additionally have access to: Clinics, Automations, and Users management, plus team-wide reporting.',
+        title: 'What Each Role Opens',
+        desc: 'Leadership opens the Leadership Portal only. Sales Reps open the sales rep app only. Staff open the CRM only: Dashboard, Leads, Clients, Cases, Pipeline, Reports, and Case Pickup Schedules. Admins open all three, plus: Clinics, Automations, and Users management, plus team-wide reporting.',
       },
       {
         title: 'Editing a User',

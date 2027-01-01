@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import { useAuth } from '../hooks/useAuth'
-import { Plus, X, Shield, User, Briefcase, Trash2, Pencil, GraduationCap, ChevronDown, ChevronRight, Check } from 'lucide-react'
+import { Plus, X, Shield, User, Briefcase, Trash2, Pencil, GraduationCap, ChevronDown, ChevronRight, Check, LineChart } from 'lucide-react'
 import AnimatedModal from '../components/AnimatedModal'
 import { TOUR_MODULES } from '../lib/tourSteps'
 import { TRAINING_MODULES } from '../lib/trainingScenarios'
 import { ROLES, ROLE_LABELS, ROLE_DESCRIPTIONS, roleLabel } from '../lib/roles'
 
-const ROLE_ICONS = { admin: Shield, sales_rep: Briefcase, staff: User }
+const ROLE_ICONS = { admin: Shield, leadership: LineChart, sales_rep: Briefcase, staff: User }
 const ROLE_BADGE_CLASS = {
   admin: 'bg-[#06babe]/10 text-[#06babe]',
+  leadership: 'bg-[#207290]/10 dark:bg-[#207290]/40 text-[#207290] dark:text-sky-200',
   sales_rep: 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400',
   staff: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400',
 }
@@ -170,12 +171,49 @@ function RepAppSettings({ userData, isSelf, onChanged }) {
   )
 }
 
+// A one-time link the person uses to choose their own password. Shown once: it
+// is not kept anywhere it could be read again.
+function SetupLink({ user }) {
+  const [link, setLink] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [err, setErr] = useState('')
+  const name = user.name || user.email
+
+  const make = async () => {
+    setBusy(true); setErr(''); setCopied(false)
+    try {
+      const { token, expires_at } = await api.post(`/api/users/${user.id}/setup-link`, {})
+      setLink({ url: `${window.location.origin}/set-password#${token}`, until: new Date(expires_at).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })
+    } catch (e) { setErr(e.message) }
+    setBusy(false)
+  }
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link.url); setCopied(true); setErr('') } catch { setErr('Could not copy. Select the link and copy it yourself.') }
+  }
+
+  return (
+    <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-3">
+      <div>
+        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Let {name} choose the password</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{link ? `Send this only to ${name}. It works once, until ${link.until}.` : 'Makes a private link that works once, for 3 days. Nothing is sent for you.'}</p>
+      </div>
+      {link && <input className="input text-xs" readOnly value={link.url} onFocus={e => e.target.select()} aria-label="Setup link" />}
+      {link
+        ? <button type="button" onClick={copy} className="btn-primary w-full justify-center">{copied ? 'Copied' : 'Copy link'}</button>
+        : <button type="button" onClick={make} disabled={busy} className="btn-secondary w-full justify-center disabled:opacity-50">{busy ? 'Making the link...' : 'Make a setup link'}</button>}
+      {err && <p role="alert" className="text-sm text-red-600 bg-red-50 dark:bg-red-950/30 px-3 py-2 rounded-lg">{err}</p>}
+    </div>
+  )
+}
+
 function UserModal({ userData, onClose, onSave, isSelf, onChanged }) {
   const [form, setForm] = useState(
     userData ? { name: userData.name || '', email: userData.email, password: '', role: userData.role } : EMPTY_FORM
   )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [created, setCreated] = useState(null) // added without a password: offer the link
   const isEdit = !!userData?.id
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -183,7 +221,6 @@ function UserModal({ userData, onClose, onSave, isSelf, onChanged }) {
   const handleSave = async () => {
     if (!form.name.trim()) return setError('Name is required')
     if (!form.email.trim()) return setError('Email is required')
-    if (!isEdit && !form.password) return setError('Password is required for new users')
     setSaving(true)
     setError('')
     try {
@@ -192,13 +229,30 @@ function UserModal({ userData, onClose, onSave, isSelf, onChanged }) {
       if (isEdit) {
         await api.put(`/api/users/${userData.id}`, body)
       } else {
-        await api.post('/api/users', body)
+        const added = await api.post('/api/users', body)
+        if (!form.password) { setCreated(added); setSaving(false); onChanged(); return }
       }
       onSave()
     } catch (err) {
       setError(err.message)
     }
     setSaving(false)
+  }
+
+  if (created) {
+    return (
+      <AnimatedModal
+        onClose={onClose}
+        maxWidth="md"
+        header={<div className="px-6 py-4"><h2 className="font-semibold text-slate-900 dark:text-slate-100">{created.name || created.email} is added</h2></div>}
+        footer={<div className="px-6 py-4"><button onClick={onClose} className="btn-secondary w-full justify-center">Done</button></div>}
+      >
+        <div className="p-6 space-y-3">
+          <p className="text-sm text-slate-600 dark:text-slate-300">They cannot sign in until they choose a password.</p>
+          <SetupLink user={created} />
+        </div>
+      </AnimatedModal>
+    )
   }
 
   return (
@@ -230,7 +284,7 @@ function UserModal({ userData, onClose, onSave, isSelf, onChanged }) {
           <input className="input" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="jane@aimdentallab.com" />
         </div>
         <div>
-          <label className="label">{isEdit ? 'New Password' : 'Password *'} <span className="text-slate-400 font-normal">{isEdit ? '(leave blank to keep current)' : ''}</span></label>
+          <label className="label">{isEdit ? 'New Password' : 'Password'} <span className="text-slate-400 font-normal">{isEdit ? '(leave blank to keep current)' : '(leave blank to let them choose)'}</span></label>
           <input className="input" type="password" value={form.password} onChange={e => set('password', e.target.value)} placeholder="At least 10 characters" />
         </div>
         <div>
@@ -254,6 +308,7 @@ function UserModal({ userData, onClose, onSave, isSelf, onChanged }) {
           </div>
         </div>
         {error && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-950/30 px-3 py-2 rounded-lg">{error}</p>}
+        {isEdit && !isSelf && userData.active !== false && <SetupLink user={userData} />}
         {isEdit && userData.role === 'sales_rep' && <RepAppSettings userData={userData} isSelf={isSelf} onChanged={onChanged} />}
       </div>
     </AnimatedModal>
@@ -428,9 +483,10 @@ export default function UsersPage() {
 
       <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl">
         <p className="text-xs text-amber-700 dark:text-amber-400 leading-relaxed">
+          <span className="font-semibold">Leadership</span> uses the Leadership Portal only.{' '}
           <span className="font-semibold">Sales Reps</span> use the sales rep app only (their own leads, doctors, cases and sales); set each rep's account number series by editing them.{' '}
-          <span className="font-semibold">Staff</span> access Leads, Clients, Cases, and Pipeline, scoped to their own records.{' '}
-          <span className="font-semibold">Admins</span> see everything, plus Reports, Automations, and this Users page.
+          <span className="font-semibold">Staff</span> use the CRM only: Leads, Clients, Cases, and Pipeline, scoped to their own records.{' '}
+          <span className="font-semibold">Admins</span> see everything: the Leadership Portal, the sales rep app and the whole CRM, with Reports, Automations, and this Users page.
         </p>
       </div>
 

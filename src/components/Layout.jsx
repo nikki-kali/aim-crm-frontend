@@ -4,7 +4,7 @@ import { useTheme } from '../context/ThemeContext'
 import {
   LayoutDashboard, Users, UserCheck, LogOut, ClipboardList,
   BarChart3, TrendingUp, Zap, UserCog, Shield, Building2,
-  Camera, Sun, Moon, ChevronRight, CalendarDays, HelpCircle, ListChecks, Clock, Target,
+  Camera, Sun, Moon, ChevronRight, CalendarDays, HelpCircle, ListChecks, Clock, Target, LineChart, Briefcase,
 } from 'lucide-react'
 import { useState, useRef } from 'react'
 import { motion } from 'framer-motion'
@@ -13,6 +13,8 @@ import QuickLeadButton from './QuickLeadButton'
 import MobileTabBar from './MobileTabBar'
 import api from '../lib/api'
 import { roleLabel } from '../lib/roles'
+import { viewsFor } from '../leadership/access'
+import { saveView } from '../leadership/device'
 
 const STAFF_NAV = [
   { group: 'main', to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -45,11 +47,18 @@ const ADMIN_NAV = [
   { group: 'admin', to: '/users',       icon: UserCog,         label: 'Users' },
 ]
 
+// The other two apps, for those who may open them (admins).
+const VIEW_NAV = [
+  { group: 'views', view: 'lead', to: '/leadership', icon: LineChart, label: 'Leadership Portal' },
+  { group: 'views', view: 'rep',  to: '/rep',        icon: Briefcase, label: 'Sales rep app' },
+]
+
 export const GROUP_LABELS = {
   main:  null,
   crm:   'CRM',
   tools: 'Tools',
   admin: 'Admin',
+  views: 'Change view',
 }
 
 export function Avatar({ user, size = 32, onClick, uploading }) {
@@ -96,10 +105,10 @@ function NavGroup({ items, groupKey, currentPath, onClose }) {
           {label}
         </p>
       )}
-      {items.map(({ to, icon: Icon, label: navLabel }, i) => {
+      {items.map(({ to, icon: Icon, label: navLabel, view }, i) => {
         const isActive = currentPath === to || (to !== '/dashboard' && currentPath.startsWith(to))
         return (
-          <NavLink key={to} to={to} onClick={onClose} data-tour={`nav-${to.slice(1)}`} title={navLabel}>
+          <NavLink key={to} to={to} onClick={() => { if (view) saveView(view); onClose() }} data-tour={`nav-${to.slice(1)}`} title={navLabel}>
             <motion.div
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
@@ -147,7 +156,7 @@ function SidebarContent({ user, isAdmin, navItems, currentPath, onClose, onAvata
   }, {})
 
   const groupOrder = isAdmin
-    ? ['main', 'crm', 'tools', 'admin']
+    ? ['main', 'views', 'crm', 'tools', 'admin']
     : ['main', 'crm', 'tools']
 
   return (
@@ -272,7 +281,8 @@ export default function Layout({ children }) {
   const fileRef = useRef(null)
 
   const isAdmin = user?.role === 'admin'
-  const navItems = isAdmin ? ADMIN_NAV : STAFF_NAV
+  const views = viewsFor(user)
+  const navItems = [...(isAdmin ? ADMIN_NAV : STAFF_NAV), ...VIEW_NAV.filter((v) => views.includes(v.view))]
 
   const handleSignOut = async () => {
     await signOut()

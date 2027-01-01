@@ -1,11 +1,11 @@
 // The Leadership Portal: company figures for the people the server allows
-// (users.leadership_access). It has its own look, all under the .lp class.
+// (access.js). It has its own look, all under the .lp class.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 import { useAuth } from '../hooks/useAuth'
-import { hasTwoViews, homePathFor } from './access'
+import { VIEW_PATHS, viewsFor } from './access'
 import { markTourSeen, motionOn, play, savedMode, saveMode, saveView, setSound, soundOn, SOUNDS, tourSeen } from './device'
 import { dayShort } from './format'
 import { Menu, Tour, VIEWS } from './Overlays'
@@ -100,13 +100,13 @@ function Bar({ section, stamp, mode, onMode, sound, onSound }) {
   )
 }
 
-function Chooser({ name, onView }) {
+function Chooser({ name, views, onView }) {
   return (
     <main className="page gate">
       <h1 className="headline" tabIndex={-1}>{name}, which view?</h1>
       <p className="gate-sub">You can change it any time in your menu.</p>
       <ul className="picks big">
-        {VIEWS.map(([key, label, Icon]) => (
+        {VIEWS.filter(([key]) => views.includes(key)).map(([key, label, Icon]) => (
           <li key={key}><button type="button" className="pick" onClick={() => onView(key)}><Icon /><span className="pick-name">{label}</span><svg className="go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg></button></li>
         ))}
       </ul>
@@ -116,7 +116,7 @@ function Chooser({ name, onView }) {
 
 function Problem({ error, onRetry, onSignOut }) {
   const [title, text] = error.status === 403
-    ? ['You do not have access', 'This account is not on the list for these numbers.']
+    ? ['Not open yet', 'These numbers are not open to this account.']
     : error.status === 404
       ? ['No numbers yet', 'They arrive in the morning on working days.']
       : ['The numbers did not load', 'Check your connection, then try again.']
@@ -138,7 +138,8 @@ export default function LeadershipApp() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const wanted = keyOf(pathname)
-  const twoViews = hasTwoViews(user)
+  const views = viewsFor(user)
+  const twoViews = views.length > 1
   const choosing = wanted === 'view' && twoViews
   const name = (user?.name || 'there').trim().split(/\s+/)[0]
 
@@ -201,12 +202,12 @@ export default function LeadershipApp() {
   if (wanted !== '' && !(wanted in TITLES) && !choosing) return <Navigate to="/leadership" replace />
 
   const leave = () => { signOut(); navigate('/login', { replace: true }) }
-  const chooseView = (view) => { saveView(view); play(SOUNDS.open); navigate(homePathFor(user), { replace: choosing }) }
+  const chooseView = (view) => { saveView(view); play(SOUNDS.open); navigate(VIEW_PATHS[view], { replace: choosing }) }
   const switchMode = () => { const next = mode === 'light' ? 'dark' : 'light'; setMode(next); saveMode(next); play(SOUNDS.slide) }
   const switchSound = () => { setSound(!sound); setSoundState(!sound); play(SOUNDS.slide) }
 
   let body
-  if (choosing) body = <Chooser name={name} onView={chooseView} />
+  if (choosing) body = <Chooser name={name} views={views} onView={chooseView} />
   else if (error) body = <Problem error={error} onRetry={retry} onSignOut={leave} />
   else if (loading || !summary) body = <main className="wait" role="status"><span className="wait-dot" aria-hidden="true" /><p>Getting the numbers</p></main>
   else if (section === 'today') body = <Today summary={summary} />
@@ -220,7 +221,7 @@ export default function LeadershipApp() {
         <Bar section={section} stamp={!choosing && summary && dayShort(summary.asOf)} mode={mode} onMode={switchMode} sound={sound} onSound={switchSound} />
         {body}
       </div>
-      {menu && <Menu name={name} twoViews={twoViews} onView={chooseView} onTour={() => setTour(1)} onSignOut={leave} onClose={() => setMenu(false)} />}
+      {menu && <Menu name={name} views={views} onView={chooseView} onTour={() => setTour(1)} onSignOut={leave} onClose={() => setMenu(false)} />}
       {tour !== null && ready && <Tour root={root} name={name} twoViews={twoViews} from={tour} onClose={() => { markTourSeen(user.id); setTour(null); window.scrollTo(0, 0); root.current?.querySelector('[data-menu]')?.focus({ preventScroll: true }) }} />}
     </div>
   )

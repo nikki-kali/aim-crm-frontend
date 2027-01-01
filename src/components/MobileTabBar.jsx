@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext'
 import AnimatedModal from './AnimatedModal'
 import { Avatar, GROUP_LABELS } from './Layout'
 import { roleLabel } from '../lib/roles'
+import { saveView } from '../leadership/device'
 
 // Primary mobile destinations — Pipeline is deliberately excluded: its
 // drag-and-drop kanban is built on HTML5 draggable, which doesn't fire on
@@ -25,7 +26,7 @@ function MoreSheet({ navItems, isAdmin, user, onAvatarClick, uploading, onSignOu
     acc[item.group].push(item)
     return acc
   }, {})
-  const groupOrder = isAdmin ? ['main', 'crm', 'tools', 'admin'] : ['main', 'crm', 'tools']
+  const groupOrder = isAdmin ? ['main', 'views', 'crm', 'tools', 'admin'] : ['main', 'crm', 'tools']
 
   return (
     <AnimatedModal
@@ -54,14 +55,14 @@ function MoreSheet({ navItems, isAdmin, user, onAvatarClick, uploading, onSignOu
                 {GROUP_LABELS[gKey]}
               </p>
             )}
-            {grouped[gKey].map(({ to, icon: Icon, label }) => {
+            {grouped[gKey].map(({ to, icon: Icon, label, view }) => {
               const active = isActivePath(currentPath, to)
               return (
                 <NavLink
                   key={to}
                   to={to}
                   data-tour={`nav-${to.slice(1)}`}
-                  onClick={onClose}
+                  onClick={() => { if (view) saveView(view); onClose() }}
                   className={`flex items-center gap-3 px-3 min-h-[48px] rounded-xl text-sm font-medium transition-colors ${
                     active
                       ? 'text-[#057a7e] dark:text-teal-400 bg-[#06babe]/8'

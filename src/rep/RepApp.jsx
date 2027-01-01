@@ -1,8 +1,10 @@
 // The sales rep app: a small phone-first CRM every sales rep sees instead of
-// the full CRM (docs/superpowers/specs/2026-12-12-sales-rep-app-design.md).
+// the full CRM. Admins can open it for any rep (AdminRepPicker) (docs/superpowers/specs/2026-12-12-sales-rep-app-design.md).
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Home, Users, Stethoscope, DollarSign, MoreHorizontal, Sun, Moon } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../hooks/useAuth'
+import AdminRepPicker from './AdminRepPicker'
 import './rep.css'
 
 const TABS = [
@@ -16,6 +18,12 @@ const TABS = [
 export default function RepApp() {
   const { isDark, toggle } = useTheme()
   const { pathname } = useLocation()
+  const { user } = useAuth()
+  const screen = (
+    <main key={pathname} className="flex-1 w-full max-w-md mx-auto px-4 pt-4 pb-28">
+      <Outlet />
+    </main>
+  )
   return (
     <div className="rep flex flex-col">
       <div className="rep-aura" aria-hidden="true" />
@@ -28,9 +36,7 @@ export default function RepApp() {
           </button>
         </div>
       </header>
-      <main key={pathname} className="flex-1 w-full max-w-md mx-auto px-4 pt-4 pb-28">
-        <Outlet />
-      </main>
+      {user?.role === 'admin' ? <AdminRepPicker>{screen}</AdminRepPicker> : screen}
       <nav className="rep-tabs" aria-label="Main">
         <div className="max-w-md mx-auto grid grid-cols-5">
           {TABS.map(({ to, label, icon: Icon, end }) => (
